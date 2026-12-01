@@ -589,7 +589,7 @@ $('setupForm').addEventListener('submit',async e=>{e.preventDefault();const a=$(
 // ---------- Elpris (Elpriser.dk) ----------
 const elDev=()=>devices.find(d=>d.state&&'measure_monetary.price' in d.state);
 let ELLOG=null;const LVL={cheap:'Billig',mid:'Middel',expensive:'Dyr'};
-function renderEl(){const d=elDev(),c=$('elCard');if(!d){c.hidden=true;return}c.hidden=false;const s=d.state,p=s['measure_monetary.price'];
+function renderEl(){const d=elDev(),c=$('elCard');if(!d){c.hidden=true;return}c.hidden=false;const s=d.state,cp=((pData[ymd(new Date())]||[]).find(x=>x.h===new Date().getHours())||{}).p,p=cp!=null?cp:s['measure_monetary.price'];
   $('elBig').textContent=p!=null?n1x(p):'–';const l=$('elLvl');l.className='lvl '+(s.elpriser_level||'');l.textContent=LVL[s.elpriser_level]||'';
   const pc=s.elpriser_percentile;$('elMark').style.left=(pc!=null?pc:50)+'%';$('elPct').textContent=pc!=null?'Dyrere end '+Math.round(pc)+' % af dagens kvarterer':'';
   $('elR').textContent=esc(d.name);ELLOG='homey:device:'+d.id+':measure_monetary.price';watchLog(ELLOG);drawEl()}
@@ -601,16 +601,17 @@ function drawEl(){const svg=$('elFig');if(!svg)return;const e=(ELLOG&&ins[ELLOG]
 // ---------- Elpris time for time (elpriser.org + Vores Elnet nettarif) ----------
 // elpriser.org "inkl_alt" = spot + Energinet + elafgift + moms (alt undtagen netselskabets tarif).
 // Vores Elnet Nettarif C ekskl. moms (dec. 2026): 00-06 lav, 06-17 høj, 17-21 spids, 21-24 høj.
-const TARIF={lav:0.08,hoj:0.23,spids:0.69},MOMS=1.25;
-const tarif=h=>(h<6?TARIF.lav:h>=17&&h<21?TARIF.spids:TARIF.hoj)*MOMS;
+// Nettarif Vores Elnet (ekskl. moms) + Energi Fyns tillæg (inkl. moms). Kalibreret mod Energi Fyn-appen 1/12-2026.
+const TARIF={lav:0.08,hoj:0.23,spids:0.69},MOMS=1.25,TILLAEG=0.09;
+const tarif=h=>(h<6?TARIF.lav:h>=17&&h<21?TARIF.spids:TARIF.hoj)*MOMS+TILLAEG;
 let pDay=0,pData={},pFetched={};
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 async function loadPrices(force){const now=Date.now();for(const off of[0,1]){const d=new Date();d.setDate(d.getDate()+off);const k=ymd(d);
     if(!force&&pData[k]&&(off===0||pData[k].length))continue;if(!force&&pFetched[k]&&now-pFetched[k]<(off?20*60000:3600000))continue;pFetched[k]=now;
     try{const r=await fetch('https://elpriser.org/api/prices?area=DK1&mode=inkl_alt&date='+k);if(!r.ok)throw 0;const j=await r.json();
-      const arr=(j.prices||[]).map(x=>({h:x.hour,p:x.price+tarif(x.hour)}));pData[k]=arr;try{localStorage.setItem('pr_'+k,JSON.stringify(arr))}catch(e){}}
-    catch(e){try{const c=localStorage.getItem('pr_'+k);if(c)pData[k]=JSON.parse(c)}catch(_){}}}
-  if(view==='power')renderPower()}
+      const arr=(j.prices||[]).map(x=>({h:x.hour,p:x.price+tarif(x.hour)}));pData[k]=arr;try{localStorage.setItem('pr2_'+k,JSON.stringify(arr))}catch(e){}}
+    catch(e){try{const c=localStorage.getItem('pr2_'+k);if(c)pData[k]=JSON.parse(c)}catch(_){}}}
+  if(view==='power')renderPower();renderEl()}
 function lvl(p,arr){const v=arr.map(x=>x.p).sort((a,b)=>a-b),lo=v[Math.floor(v.length/3)],hi=v[Math.floor(2*v.length/3)];return p<=lo?'cheap':p>=hi?'expensive':'mid'}
 // Justér til samme niveau som Elpriser.dk-enheden i Homey (dækker fx leverandørtillæg)
 function offset(arr){const d=elDev();if(!d||pDay!==0)return 0;const h=new Date().getHours(),c=arr.find(x=>x.h===h),real=d.state['measure_monetary.price'];
@@ -618,7 +619,7 @@ function offset(arr){const d=elDev();if(!d||pDay!==0)return 0;const h=new Date()
 function renderPower(){const d=new Date();d.setDate(d.getDate()+pDay);const k=ymd(d),raw=pData[k];
   for(const b of document.querySelectorAll('#v-power .seg button'))b.classList.toggle('sel',+b.dataset.day===pDay);
   if(!raw||!raw.length){$('pBars').innerHTML='';$('pList').innerHTML='';$('pSum').innerHTML='<div class="empty">'+(pDay?'Morgendagens priser er ikke udgivet endnu. De kommer normalt ved 13-tiden.':'Henter priser …')+'</div>';$('pNote').textContent='';return}
-  const o=offset(raw),arr=raw.map(x=>({h:x.h,p:x.p+o})),max=Math.max(...arr.map(x=>x.p)),nh=pDay===0?new Date().getHours():-1;
+  const o=0,arr=raw.map(x=>({h:x.h,p:x.p+o})),max=Math.max(...arr.map(x=>x.p)),nh=pDay===0?new Date().getHours():-1;
   const sorted=arr.slice().sort((a,b)=>a.p-b.p),cheap3=sorted.filter(x=>x.h>=nh).slice(0,3).sort((a,b)=>a.h-b.h),avg=arr.reduce((a,x)=>a+x.p,0)/arr.length,cur=arr.find(x=>x.h===nh);
   const hh=h=>pad(h)+'–'+pad((h+1)%24);
   $('pSum').innerHTML=(cur?`<div class="mini"><small>Nu (${hh(nh)})</small><b>${n1x(cur.p)} kr</b></div>`:'')+
@@ -627,7 +628,7 @@ function renderPower(){const d=new Date();d.setDate(d.getDate()+pDay);const k=ym
   $('pBars').innerHTML=arr.map(x=>`<div class="b ${lvl(x.p,arr)}${x.h===nh?' now':''}${pDay===0&&x.h<nh?' past':''}" style="height:${Math.max(3,x.p/max*100)}%" title="${hh(x.h)}: ${n1x(x.p)} kr"><span>${n1x(x.p).replace(/,(\d)\d$/,',$1')}</span></div>`).join('');
   $('pAxis').innerHTML=arr.map(x=>`<span>${pad(x.h)}</span>`).join('');
   $('pList').innerHTML=arr.map(x=>`<div class="pr ${lvl(x.p,arr)}${x.h===nh?' now':''}${pDay===0&&x.h<nh?' past':''}"><span><i></i>${hh(x.h)}</span><b>${n1x(x.p)} kr</b></div>`).join('');
-  $('pNote').textContent='Kr./kWh inkl. spotpris, nettarif (Vores Elnet), afgifter og moms. Kilde: elpriser.org. '+(o?'Justeret til samme niveau som din Elpriser.dk-enhed i Homey.':'')}
+  $('pNote').textContent='Kr./kWh inkl. spotpris, nettarif (Vores Elnet), Energi Fyns tillæg, afgifter og moms. Kilde: elpriser.org.'}
 document.querySelector('#v-power .seg').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){pDay=+b.dataset.day;renderPower()}});
 
 // ---------- Google Kalender (kun "Fælles") ----------
