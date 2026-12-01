@@ -219,7 +219,6 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
       <button class="tab" data-v="rooms"><svg class="i"><use href="#i-bulb"/></svg>Rum</button>
       <button class="tab" data-v="climate"><svg class="i"><use href="#i-temp"/></svg>Indeklima</button>
       <button class="tab" data-v="cal"><svg class="i"><use href="#i-cal"/></svg>Kalender</button>
-      <button class="tab" data-v="cams"><svg class="i"><use href="#i-cam"/></svg>Kameraer</button>
       <button class="tab" data-v="flows"><svg class="i"><use href="#i-flow"/></svg>Flows</button>
       <button class="tab" data-v="bat"><svg class="i"><use href="#i-bat"/></svg>Batterier</button>
     </nav>
@@ -259,10 +258,6 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
   <section class="view" id="v-cal" hidden><div class="card">
     <div class="mhead"><button class="btn" id="mPrev" aria-label="Forrige måned">‹</button><h3 id="mTitle" style="margin:0;flex:1;text-align:center">Måned</h3><button class="btn" id="mToday">I dag</button><button class="btn" id="mNext" aria-label="Næste måned">›</button></div>
     <div class="mgrid" id="mGrid"></div><div id="calList" class="mday"></div></div></section>
-  <section class="view" id="v-cams" hidden>
-    <div class="camgrid" id="cams"></div>
-    <p class="hint">Live-billede fra Tuya-kameraerne kan ikke vises her, kun deres status. Brug Smart Life-appen til at se billedet.</p>
-  </section>
   <section class="view" id="v-flows" hidden><div class="card"><h3><svg class="i"><use href="#i-flow"/></svg>Flows<span class="r">Tryk to gange for at starte</span></h3>
       <div class="flows" id="flows"></div><button class="btn" id="morefl" style="margin-top:12px" hidden></button></div></section>
   <section class="view" id="v-bat" hidden><div class="card"><h3><svg class="i"><use href="#i-bat"/></svg>Batterier<span class="r">Lavest først</span></h3><div id="bats"></div></div></section>
@@ -405,7 +400,7 @@ let camEv={},camW=new Set();
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'lige nu':m<60?m+' min siden':m<1440?Math.floor(m/60)+' t siden':new Date(t).toLocaleDateString('da-DK',{day:'numeric',month:'short'})+' kl. '+new Date(t).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'})};
 function watchCam(id,cap){const k='homey:device:'+id+':'+cap;if(camW.has(k)||!mcp)return;camW.add(k);loadCam(k)}
 async function loadCam(k){try{camEv[k]=(await fetchLog(k)).filter(x=>x.v===true).sort((a,b)=>new Date(b.t)-new Date(a.t)).slice(0,20);renderCams()}catch(e){}}
-function renderCams(){const cams=devices.filter(d=>d.type==='camera');
+function renderCams(){if(!$('cams'))return;const cams=devices.filter(d=>d.type==='camera');
   if(view==='cams')for(const c of cams)watchCam(c.id,'alarm_motion');
   const out=devices.filter(d=>isSw(d)&&room(d)==='Udendørs'),bell=devices.filter(d=>d.type==='doorbell');
   const day=Date.now()-864e5;
