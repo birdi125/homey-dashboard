@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hjem · Homey (lokal)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: night-time wall panel, glanceable from the sofa, warm where something is on
+   IDEA: a lit control panel in a dark room: amber marks what is on, everything else recedes
+   PICTURE: the panel itself: greeting hero, weather curve, Sonos remote, light switches
+   COLOUR and TYPE: graphite night palette, lamp amber #f7c35f accent, green for ok; Archivo headings, Inter body
+   LAYOUT: rooms sidebar with clock, tab bar, 3-column card grid; stacks under 900px */
+:root{color-scheme:dark;--bg:#0f1216;--side:#14181d;--card:#1a1f25;--card2:#232a31;--line:#2b333b;
+--ink:#eef0f2;--mute:#97a1ab;--amb:#f7c35f;--amb2:#f0a93a;--onink:#2a1a00;--ok:#46c37b;--warn:#ff8a6b;--blue:#5aa7e6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 60% -10%,#1d2630 0%,var(--bg) 60%) fixed;color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+aside{background:var(--side);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh}
+.clock{font:800 52px/1 Archivo,sans-serif;letter-spacing:-.02em}
+.date{color:var(--mute);margin-top:4px}
+.rooms{display:flex;flex-direction:column;gap:2px;overflow:auto;border-top:1px solid var(--line);padding-top:10px;flex:1}
+.rb{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 10px;border-radius:12px;text-align:left}
+.rb:hover,.rb.sel{background:var(--card2)}
+.rb .n{flex:1;font-weight:500}.rb .v{color:var(--mute);font-size:14px}
+.rb .ic{position:relative;display:flex}
+.rb.lit .ic{color:var(--amb)}
+.badge{position:absolute;top:-7px;right:-9px;background:var(--amb2);color:var(--onink);font-size:11px;font-weight:700;border-radius:9px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px}
+.foot{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.foot .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px}
+.foot .dot.bad{background:var(--warn)}
+.sq{width:44px;height:44px;border-radius:12px;background:var(--card2);display:grid;place-items:center}
+main{padding:16px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;gap:12px;align-items:stretch}
+.tabs{flex:1;display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:8px;padding:0 18px;min-height:46px;border-radius:13px;color:var(--mute);font-weight:500;white-space:nowrap}
+.tab.sel{background:linear-gradient(var(--amb),var(--amb2));color:var(--onink);font-weight:600}
+.wx{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 16px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.wx b{font:700 24px Archivo,sans-serif}.wx small{color:var(--mute);display:block;font-size:12px}
+.note{padding:12px 16px;border-radius:14px;background:#3a2620;border:1px solid #6b3a2c;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note[hidden]{display:none}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:500}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.card h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font:700 17px Archivo,sans-serif}
+.card h3 .r{margin-left:auto;font:500 13px Inter,sans-serif;color:var(--mute)}
+.hero{grid-column:1/3;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;background:linear-gradient(120deg,#222a33,#171c22)}
+.hero h1{font:800 clamp(38px,4.6vw,56px)/1.02 Archivo,sans-serif;margin:0 0 8px;letter-spacing:-.02em}
+.hero p{margin:0 0 12px;color:#cfd5db}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--amb2);color:var(--amb);font-weight:500;font-size:14px}
+.chip.ok{border-color:#2f6b4a;color:var(--ok)}
+.pills{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:#0006;border-radius:16px;padding:10px 14px;min-width:120px}
+.pill small{color:var(--mute);display:block;font-size:12px}.pill b{font:700 20px Archivo,sans-serif}
+.big{font:800 54px/1 Archivo,sans-serif;letter-spacing:-.02em}
+.wxrow{display:flex;gap:16px;align-items:center;margin-bottom:10px}
+.wxrow .m{color:var(--mute);font-size:14px}.wxrow .m b{color:var(--ink);font-size:17px;display:block}
+.fig{position:relative;height:170px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.wxi{width:64px;height:64px;flex:none}.sub{color:var(--mute);font-size:12px;margin:12px 0 2px}
+.elrow{display:flex;gap:16px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.elrow .big{white-space:nowrap}.elrow>div:last-child{flex:1 1 140px}.elunit{color:var(--mute);font-size:13px;margin-bottom:6px}
+.lvl{display:inline-block;padding:4px 12px;border-radius:10px;font-weight:600;font-size:14px}
+.lvl.cheap{background:#46c37b26;color:var(--ok)}.lvl.mid{background:#f7c35f26;color:var(--amb)}.lvl.expensive{background:#ff8a6b26;color:var(--warn)}
+.pbar{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#46c37b,#f7c35f 50%,#ff8a6b)}.pbar b{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:#fff;transform:translateX(-2px);box-shadow:0 0 0 2px #0008}
+.pcap{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:6px}.pcap span:nth-child(2){color:var(--ink);font-weight:600}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
+.mini{background:var(--card2);border-radius:12px;padding:8px 10px}.mini small{color:var(--mute);display:block;font-size:12px}.mini b{font-weight:600}
+.seg{display:flex;background:var(--card2);border-radius:13px;padding:4px;gap:4px;overflow-x:auto;margin-bottom:14px}
+.seg button{flex:1;min-height:40px;border-radius:10px;padding:0 10px;color:var(--mute);font-weight:500;white-space:nowrap}
+.seg button.sel{background:var(--amb);color:var(--onink)}
+.np{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.np .art{width:52px;height:52px;border-radius:12px;background:var(--card2);display:grid;place-items:center;color:var(--mute)}
+.np b{display:block;font-size:17px}.np span{color:var(--mute);font-size:14px}
+.ctl{display:flex;justify-content:center;align-items:center;gap:26px;margin-bottom:16px}
+.ctl .pp{width:64px;height:64px;border-radius:50%;background:#f4f4f4;color:#111;display:grid;place-items:center}
+.ctl .sk{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.vol{display:flex;align-items:center;gap:10px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;border-radius:10px;background:linear-gradient(90deg,var(--amb) var(--p,50%),var(--card2) var(--p,50%));margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:28px;border-radius:3px;background:#fff}
+input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;background:#fff;border:0}
+.lights{display:flex;flex-direction:column;gap:8px;max-height:330px;overflow:auto}
+.lr{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:14px;padding:8px 10px}
+.lr .ib{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffffff12;color:var(--mute);flex:none}
+.lr.on .ib{background:var(--amb);color:var(--onink)}
+.lr .t{flex:1}.lr .t b{display:block;font-weight:600}.lr .t span{color:var(--mute);font-size:13px}
+.sw{width:56px;height:32px;border-radius:16px;background:#3a434c;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{transform:translateX(24px)}
+.okbox{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:14px;padding:14px;font-weight:500}
+.okbox svg{color:var(--ok)}.okbox.w svg{color:var(--warn)}
+.li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.li:last-child{border:0}.li span:last-child{color:var(--mute);text-align:right}
+.w{color:var(--warn)!important;font-weight:600}
+.flows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.fl{display:flex;align-items:center;gap:14px;min-height:84px;font-size:16px;border-radius:14px;background:var(--card2);padding:8px 14px;text-align:left}
+.fl .ib{width:34px;height:34px;border-radius:50%;background:#ffffff12;display:grid;place-items:center;flex:none}
+.fl b{display:block;font-weight:600;line-height:1.2}.fl span{font-size:13px;color:var(--mute)}
+.fl.arm{background:linear-gradient(var(--amb),var(--amb2));color:var(--onink)}.fl.arm span{color:var(--onink)}
+.fl.done{background:var(--ok);color:#06210f}
+.roomsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.tl{background:var(--card2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.tl.on{background:linear-gradient(var(--amb),var(--amb2));color:var(--onink)}
+.tl.on input[type=range]{background:linear-gradient(90deg,#fff8 var(--p),#0002 var(--p))}
+.tl .hd{display:flex;align-items:center;gap:8px}.tl .hd .tap{flex:1;hyphens:auto;overflow-wrap:break-word}.tl .tap b{font-size:15px}
+.tl .sw{width:46px;height:26px}.tl .sw::after{width:20px;height:20px}.tl .sw[aria-checked=true]::after{transform:translateX(20px)}
+.tl input[type=range]{height:10px;border-radius:5px;margin:8px 0 4px}
+.tl input[type=range]::-webkit-slider-thumb{width:22px;height:22px;border-radius:50%;box-shadow:0 1px 4px #0006}
+.tl input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;box-shadow:0 1px 4px #0006}
+.tl:not(.on) input[type=range]{background:linear-gradient(90deg,#5d6873 var(--p),#2e363e var(--p))}
+.tl.on .sw[aria-checked=true]{background:#1f7a4a}
+.tap{all:unset;cursor:pointer;min-height:48px;display:flex;flex-direction:column;justify-content:center}
+.tap b{font-weight:600}.tap span{font-size:13px;opacity:.75}
+.sens{display:flex;gap:18px;margin-bottom:10px;color:var(--mute)}.sens b{color:var(--ink);font:700 22px Archivo,sans-serif}
+.bat{display:grid;grid-template-columns:minmax(0,1fr) 120px 48px;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.bat .bar{height:10px;border-radius:5px;background:var(--card2);overflow:hidden}.bat .bar i{display:block;height:100%;background:var(--ok)}
+.bat .num{text-align:right;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:14px 2px}
+.setup{position:fixed;inset:0;background:#000b;z-index:50;display:grid;place-items:center;padding:16px}.setup[hidden]{display:none}
+.setup form{width:min(100%,460px);display:flex;flex-direction:column;gap:14px}.setup label{display:flex;flex-direction:column;gap:6px;font-weight:500}
+.setup input{font:inherit;font-size:16px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 12px}
+.btn.sel{background:linear-gradient(var(--amb),var(--amb2));color:var(--onink);border:0}
+.mhead{display:flex;align-items:center;gap:8px;margin-bottom:12px}.mhead h3{justify-content:center}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mgrid .wd{color:var(--mute);font-size:12px;text-align:center;padding:4px 0}
+.mc{background:var(--card2);border-radius:10px;min-height:96px;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden;cursor:pointer;border:2px solid transparent}
+.mc.out{opacity:.35}.mc.sel{border-color:var(--amb)}
+.mc .dn{font-size:13px;font-weight:600;color:var(--mute)}.mc.today .dn{background:var(--amb);color:var(--onink);border-radius:9px;padding:0 7px;align-self:flex-start}
+.mc .ev{font-size:12px;line-height:1.25;background:#f7c35f26;border-left:3px solid var(--amb);border-radius:4px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .ev.hol{background:#b388ff26;border-left-color:#b388ff;color:#d9c7ff}.cchip.hol{border-left-color:#b388ff}.cchip.hol small{color:#b388ff}.cev.hol b{color:#d9c7ff}
+.mc .more{font-size:11px;color:var(--mute)}
+.mday{margin-top:14px}
+@media(max-width:640px){.mc{min-height:56px}.mc .ev{font-size:0;height:6px;padding:0}.mc .ev::before{content:""}}
+.cday{font:700 15px Archivo,sans-serif;color:var(--amb);margin:16px 0 4px;text-transform:none}.cday:first-child{margin-top:0}
+.cev{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.cev .tm{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}.cev b{font-weight:600;display:block}.cev span{color:var(--mute);font-size:13px}
+.chips{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px}
+.cchip{flex:0 0 auto;min-width:210px;max-width:280px;background:var(--card2);border-radius:14px;padding:10px 14px;border-left:4px solid var(--amb)}
+.cchip small{color:var(--amb);font-weight:600;display:block}.cchip b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cchip span{color:var(--mute);font-size:13px}
+.camgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.cam .scr{position:relative;height:110px;border-radius:14px;background:radial-gradient(120% 90% at 50% 0%,#26303a,#0c0f12);display:grid;place-items:center;margin-bottom:12px;overflow:hidden}
+.cam .scr svg{width:40px;height:40px;color:#4a5560}
+.cam .tag{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;background:#000a;border-radius:10px;padding:6px 12px;font-weight:600}
+.cam .tag i{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.cam.alert .scr{box-shadow:inset 0 0 0 3px var(--warn)}.cam.alert .tag i{background:var(--warn);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.ev{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow:auto}
+.hint{color:var(--mute);font-size:13px;margin:12px 2px 0}
+.view[hidden]{display:none}
+@media(max-width:1180px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero{grid-column:1/-1}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto}.rooms{flex-direction:row;overflow-x:auto;border:0;padding:0}.rb{flex:none}.clockwrap{display:flex;align-items:baseline;gap:14px}.top{flex-wrap:wrap}.tabs{flex:1 1 100%}.wx{order:-1}}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}.clock{font-size:40px}.minis{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}.cam.alert .tag i{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></symbol>
+ <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+ <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 12a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2z"/><path d="M5 17v2M19 17v2"/></symbol>
+ <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 13h18v5M21 18v-3a3 3 0 0 0-3-3h-7v1"/><circle cx="7" cy="10" r="1.6"/></symbol>
+ <symbol id="i-bath" viewBox="0 0 24 24"><path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M6 12V5a2 2 0 0 1 4 0"/><path d="M7 19l-1 2M17 19l1 2"/></symbol>
+ <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 1-3 4-3 8h3"/></symbol>
+ <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M4 21h16"/><circle cx="14.5" cy="12" r=".8"/></symbol>
+ <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 21v-6"/><path d="M12 3 6 12h3l-3 4h12l-3-4h3z"/></symbol>
+ <symbol id="i-washer" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M7 6.5h2"/></symbol>
+ <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+ <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/></symbol>
+ <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></symbol>
+ <symbol id="i-bat" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="17" rx="2"/><path d="M10 2h4"/></symbol>
+ <symbol id="i-flow" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.7 7 9 4-1.3 7-4.5 7-9V6z"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+ <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></symbol>
+ <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4M20 20v-4h-4"/></symbol>
+ <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+ <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 11 5-3v8l-5-3"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+ <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></symbol>
+ <symbol id="i-robot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5v14l9-7z" fill="currentColor"/><path d="M18 5v14" stroke-width="2.6"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5v14L9 12z" fill="currentColor"/><path d="M6 5v14" stroke-width="2.6"/></symbol>
+ <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></symbol>
+</svg>
+<div class="setup" id="setup" hidden><form class="card" id="setupForm">
+  <h3>Forbind til din Homey</h3>
+  <p class="hint">Siden taler direkte med din Homey på hjemmenetværket. Oplysningerne gemmes kun i denne browser.</p>
+  <label>Homey-adresse<input id="fAddr" type="url" placeholder="https://192-168-1-111.homey.homeylocal.com" autocomplete="off"></label>
+  <label>API-nøgle<input id="fKey" type="password" placeholder="Indsæt API-nøgle fra my.homey.app" autocomplete="off"></label>
+  <div id="fMsg" class="hint"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sel" type="submit">Test og gem</button><button class="btn" type="button" id="fCancel">Luk</button></div>
+</form></div>
+<div class="app">
+<aside>
+  <div class="clockwrap"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
+  <nav class="rooms" id="rooms" aria-label="Rum"></nav>
+  <div class="foot"><button class="sq" id="fs" aria-label="Fuld skærm"><svg class="i"><use href="#i-full"/></svg></button>
+    <button class="sq" id="cfg" aria-label="Opsætning"><svg class="i"><use href="#i-gear"/></svg></button>
+    <button class="sq" id="rf" aria-label="Opdater nu"><svg class="i"><use href="#i-refresh"/></svg></button>
+    <div><span class="dot" id="dot"></span><span id="fresh">Forbinder …</span></div></div>
+</aside>
+<main>
+  <div class="top">
+    <nav class="tabs" id="tabs">
+      <button class="tab sel" data-v="home"><svg class="i"><use href="#i-home"/></svg>Hjem</button>
+      <button class="tab" data-v="rooms"><svg class="i"><use href="#i-bulb"/></svg>Rum</button>
+      <button class="tab" data-v="climate"><svg class="i"><use href="#i-temp"/></svg>Indeklima</button>
+      <button class="tab" data-v="cal"><svg class="i"><use href="#i-cal"/></svg>Kalender</button>
+      <button class="tab" data-v="cams"><svg class="i"><use href="#i-cam"/></svg>Kameraer</button>
+      <button class="tab" data-v="flows"><svg class="i"><use href="#i-flow"/></svg>Flows</button>
+      <button class="tab" data-v="bat"><svg class="i"><use href="#i-bat"/></svg>Batterier</button>
+    </nav>
+    <div class="wx"><svg class="i" id="wxTopI" style="width:30px;height:30px" viewBox="0 0 64 64"></svg><div><b id="wxT">–°</b></div><div><small>Ude</small><small id="wxH">Fugt –</small></div></div>
+  </div>
+  <div class="note" id="note" hidden></div>
+
+  <section class="view grid" id="v-home">
+    <div class="card hero">
+      <div><h1 id="greet">Hej</h1><p id="heroSum">Henter dit hjem …</p><span class="chip ok" id="chip"><svg class="i"><use href="#i-check"/></svg>Forbinder</span></div>
+      <div class="pills" id="pills"></div>
+    </div>
+    <div class="card" style="grid-row:span 2"><h3><svg class="i"><use href="#i-bulb"/></svg>Lys<span class="r" id="litN"></span></h3>
+      <div class="lights" id="lights"></div>
+      <button class="btn" id="alloff" style="width:100%;margin-top:10px">Sluk alt lys</button></div>
+    <div class="card"><h3><svg class="i"><use href="#i-cloud"/></svg>Vejret i Vissenbjerg<span class="r" id="wxSrc">Yr.no</span></h3>
+      <div class="wxrow"><svg class="wxi" id="wxIcon" viewBox="0 0 64 64" aria-hidden="true"></svg><div class="big" id="wxBig">–°</div><div class="m" id="wxMeta">Henter vejr fra Yr …</div></div>
+      <div class="minis" id="wxMinis"></div>
+      <div class="sub">Temperatur det sidste døgn</div>
+      <div class="fig" style="height:130px"><svg id="wxFig" role="img" aria-label="Udetemperatur sidste døgn"></svg></div></div>
+    <div class="card" id="elCard" hidden><h3><svg class="i"><use href="#i-bolt"/></svg>Elpris<span class="r" id="elR"></span></h3>
+      <div class="elrow"><div class="big" id="elBig">–</div><div><div class="elunit">kr./kWh inkl. nettarif, afgifter og moms</div><span class="lvl" id="elLvl"></span></div></div>
+      <div class="pbar"><i id="elBar"></i><b id="elMark"></b></div><div class="pcap"><span>Billigst i dag</span><span id="elPct"></span><span>Dyrest</span></div>
+      <div class="sub">Prisen i dag</div><div class="fig" style="height:120px"><svg id="elFig" role="img" aria-label="Elpris i dag"></svg></div></div>
+    <div class="card"><h3><svg class="i"><use href="#i-music"/></svg>Sonos og højttalere</h3><div id="sonos"><div class="empty">Henter …</div></div></div>
+    <div class="card"><h3><svg class="i"><use href="#i-shield"/></svg>Sikring<span class="r" id="secR"></span></h3><div id="sec"></div></div>
+    <div class="card" style="grid-column:1/-1"><h3><svg class="i"><use href="#i-cal"/></svg>Næste aftaler<span class="r" id="calR">Fælles + helligdage</span></h3><div id="calHome"><div class="empty">Henter kalender …</div></div></div>
+    <div class="card"><h3><svg class="i"><use href="#i-washer"/></svg>Apparater</h3><div id="appl"></div></div>
+  </section>
+
+  <section class="view" id="v-rooms" hidden><div class="roomsgrid" id="roomsgrid"></div></section>
+  <section class="view grid" id="v-climate" hidden>
+    <div class="card" style="grid-column:1/-1"><h3><svg class="i"><use href="#i-temp"/></svg>Lille Bad – sidste døgn<span class="r" id="clR"></span></h3>
+      <div class="fig" style="height:220px"><svg id="clFig" role="img" aria-label="Temperatur og fugt i Lille Bad"></svg></div></div>
+    <div id="clCards" style="display:contents"></div>
+  </section>
+  <section class="view" id="v-cal" hidden><div class="card">
+    <div class="mhead"><button class="btn" id="mPrev" aria-label="Forrige måned">‹</button><h3 id="mTitle" style="margin:0;flex:1;text-align:center">Måned</h3><button class="btn" id="mToday">I dag</button><button class="btn" id="mNext" aria-label="Næste måned">›</button></div>
+    <div class="mgrid" id="mGrid"></div><div id="calList" class="mday"></div></div></section>
+  <section class="view" id="v-cams" hidden>
+    <div class="camgrid" id="cams"></div>
+    <p class="hint">Live-billede fra Tuya-kameraerne kan ikke vises her, kun deres status. Brug Smart Life-appen til at se billedet.</p>
+  </section>
+  <section class="view" id="v-flows" hidden><div class="card"><h3><svg class="i"><use href="#i-flow"/></svg>Flows<span class="r">Tryk to gange for at starte</span></h3>
+      <div class="flows" id="flows"></div><button class="btn" id="morefl" style="margin-top:12px" hidden></button></div></section>
+  <section class="view" id="v-bat" hidden><div class="card"><h3><svg class="i"><use href="#i-bat"/></svg>Batterier<span class="r">Lavest først</span></h3><div id="bats"></div></div></section>
+</main>
+</div>
+<script>
+{
+const S='Homey',HUMLOG='homey:device:7cdfe842-234a-4118-92bf-a25ea7af3a40:measure_humidity',TMPLOG='homey:device:7cdfe842-234a-4118-92bf-a25ea7af3a40:measure_temperature';
+let WXLOG=null;const wxDev=()=>devices.find(d=>d.state&&'weather_description' in d.state);
+const ORDER=['Opholdsstue','Køkken','Spisestue','Gang','Soveværelse','Primært soveværelse','Stort Bad','Lille Bad','Lina Værelse','Ida Værelse','Bryggers','Udendørs','Hjem'];
+const RICON={Opholdsstue:'sofa','Køkken':'fork',Spisestue:'fork',Gang:'door','Soveværelse':'bed','Primært soveværelse':'bed','Stort Bad':'bath','Lille Bad':'bath','Lina Værelse':'bed','Ida Værelse':'bed',Bryggers:'washer','Udendørs':'tree',Hjem:'home'};
+const HIDE=/^(TEST|LOG|Dashboard)\b|Enheder svare/i;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+const n1=v=>Number(v).toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:1});
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lastData=0,lastPoke=0,mcp=null,devices=[],flows=[],vars=[],ins={},showAll=false,pending={},armed={},view='home',roomSel=null,spSel=LS.get('sp');
+
+const tick=()=>{const d=new Date();$('clock').textContent=d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
+  const t=d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});$('date').textContent=t[0].toUpperCase()+t.slice(1);
+  const h=d.getHours();$('greet').textContent=h<5?'God nat':h<10?'God morgen':h<12?'God formiddag':h<18?'God eftermiddag':h<23?'God aften':'God nat'};
+tick();setInterval(tick,15000);
+
+// ---------- Homey lokalt Web API ----------
+const DENY=[];
+const CFG={get addr(){return (LS.get('homeyAddr')||'').trim().replace(/\/+$/,'')},get key(){return (LS.get('homeyKey')||'').trim()}};
+async function api(method,path,body,base,key){const r=await fetch((base||CFG.addr)+'/api/manager/'+path,{method,headers:Object.assign({'Authorization':'Bearer '+(key||CFG.key)},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  if(!r.ok){let t='';try{t=await r.text()}catch(e){}const err=new Error(t||('HTTP '+r.status));err.status=r.status;throw err}
+  const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}
+function note(html,btn){const n=$('note');if(!html){n.hidden=true;n.innerHTML='';return}
+  n.hidden=false;n.innerHTML='<span>'+html+'</span>'+(btn?'<button class="btn" id="nbtn">'+esc(btn.label)+'</button>':'');if(btn)$('nbtn').onclick=btn.fn}
+let failN=0;
+function onErr(e){$('dot').className='dot bad';failN++;
+  if(e&&(e.status===401||e.status===403))note('Homey afviste API-nøglen. Tjek nøglen og dens rettigheder.',{label:'Opsætning',fn:showSetup});
+  else if(failN>1)note('Kan ikke nå Homey på '+esc(CFG.addr)+'. Er enheden på hjemmenetværket? Siden prøver igen af sig selv.',{label:'Opsætning',fn:showSetup})}
+
+// ---------- helpers ----------
+const room=d=>(d.zone||'').split(' > ').pop()||'Hjem';
+const st=d=>({...d.state,...(pending[d.id]&&pending[d.id].until>Date.now()?pending[d.id].v:{})});
+const isSw=d=>(d.type==='light'||d.type==='socket')&&d.state&&'onoff' in d.state;
+const isSp=d=>d.type==='speaker'&&d.state&&'speaker_playing' in d.state;
+const temp=d=>d.state&&d.state.measure_temperature!=null&&!('weather_description' in d.state);
+const rng=(act,v,label)=>`<input type="range" min="${act==='vol'?0:1}" max="100" value="${v}" style="--p:${v}%" data-act="${act}" aria-label="${esc(label)}">`;
+const last=k=>{const e=ins[k];return e&&e.length?e[e.length-1].v:null};
+const roomNames=()=>{const s=new Set(devices.filter(d=>(isSw(d)||isSp(d)||temp(d))).map(room));
+  return [...s].sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'da')})};
+
+// ---------- render ----------
+function renderAll(){renderEl();renderCal();renderSide();renderHome();renderRooms();renderClimate();renderBats();renderFlows();renderWx();renderCams()}
+
+function renderSide(){
+  $('rooms').innerHTML=roomNames().map(n=>{const ds=devices.filter(d=>room(d)===n),on=ds.filter(d=>isSw(d)&&st(d).onoff).length,t=ds.find(temp)||ds.find(d=>d.state&&'weather_description' in d.state);
+    return `<button class="rb${on?' lit':''}${roomSel===n&&view==='rooms'?' sel':''}" data-room="${esc(n)}"><span class="ic">${ic(RICON[n]||'home')}${on?`<span class="badge">${on}</span>`:''}</span><span class="n">${esc(n)}</span><span class="v">${t?n1(t.state.measure_temperature)+'°':''}</span></button>`}).join('')}
+
+function renderHome(){
+  const L=devices.filter(isSw),on=L.filter(d=>st(d).onoff),inT=devices.filter(temp),w=wxDev(),out=w?w.state.measure_temperature:null;
+  const playing=devices.filter(d=>isSp(d)&&st(d).speaker_playing);
+  const parts=[on.length?on.length+(on.length===1?' lys tændt':' lys tændt'):'Alt lys er slukket'];
+  if(inT.length)parts.push(n1(inT.reduce((a,d)=>a+d.state.measure_temperature,0)/inT.length)+'° inde');
+  if(out!=null)parts.push(n1(out)+'° ude');
+  if(playing.length)parts.push('Musik i '+playing.map(d=>d.name).join(', '));
+  $('heroSum').textContent=parts.join(' · ');
+  const down=devices.filter(d=>d.available===false),low=devices.filter(d=>d.state&&d.state.measure_battery!=null&&d.state.measure_battery<30);
+  const c=$('chip');
+  if(down.length){c.className='chip';c.innerHTML=ic('warn')+esc(down.length+(down.length===1?' enhed svarer ikke':' enheder svarer ikke'))}
+  else if(low.length){c.className='chip';c.innerHTML=ic('bat')+esc(low.length+(low.length===1?' batteri er lavt':' batterier er lave'))}
+  else{c.className='chip ok';c.innerHTML=ic('check')+'Alt kører normalt'}
+  const dish=devices.find(d=>/opvask/i.test(d.name)),robot=devices.find(d=>d.type==='vacuumcleaner');
+  const pills=[];
+  if(dish){const r=rem(st(dish)['bshc_string.remaining_time']);pills.push(['Opvaskemaskine',r?r:'Klar'])}
+  if(robot){const s=st(robot);pills.push(['Roborock',(s.is_cleaning?'Gør rent':'I dock')+' · '+s.measure_battery+'%'])}
+  const ed=elDev();if(ed)pills.push(['Elpris nu',n1x(ed.state['measure_monetary.price'])+' kr · '+(LVL[ed.state.elpriser_level]||'')]);else pills.push(['Enheder',devices.length+' i alt']);
+  $('pills').innerHTML=pills.map(([a,b])=>`<div class="pill"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
+  // lights
+  $('litN').textContent=on.length+' tændt';
+  const sorted=L.slice().sort((a,b)=>(st(b).onoff-st(a).onoff)||ORDER.indexOf(room(a))-ORDER.indexOf(room(b))||a.name.localeCompare(b.name,'da'));
+  $('lights').innerHTML=sorted.map(d=>{const s=st(d),o=!!s.onoff,dim=s.dim!=null&&'dim' in s;
+    return `<div class="lr${o?' on':''}" data-id="${esc(d.id)}"><span class="ib">${ic('bulb')}</span><div class="t"><b>${esc(d.name)}</b><span>${esc(room(d))}${o&&dim?' · '+Math.round(s.dim*100)+'%':''}</span></div>
+    <button class="sw" role="switch" aria-checked="${o}" aria-label="${esc(d.name)}" data-act="toggle"></button></div>`}).join('')||'<div class="empty">Ingen lys fundet.</div>';
+  renderSonos();renderSec();renderAppl()}
+
+function renderSonos(){const sp=devices.filter(isSp);if(!sp.length){$('sonos').innerHTML='<div class="empty">Ingen højttalere.</div>';return}
+  let cur=sp.find(d=>d.id===spSel)||sp.find(d=>st(d).speaker_playing)||sp[0];spSel=cur.id;const s=st(cur),p=!!s.speaker_playing;
+  const info=s.speaker_track||(s.sonos_sound_input?s.sonos_sound_input:'');
+  const grp=String(s.sonos_group_members||'');const grouped=grp.includes(',');
+  const v=Math.round((s.volume_set||0)*100);
+  $('sonos').innerHTML=`<div class="seg">${sp.map(d=>`<button data-sp="${esc(d.id)}" class="${d.id===cur.id?'sel':''}">${esc(d.name)}</button>`).join('')}</div>
+  <div class="np" data-id="${esc(cur.id)}"><span class="art">${ic(cur.name==='SoundBaren'?'tv':'music')}</span><div><b>${esc(info||'Intet valgt')}</b><span>${esc([s.speaker_artist,p?'Spiller':'På pause'].filter(Boolean).join(' · '))}${grouped?' · Gruppe: '+esc(grp):''}</span></div></div>
+  <div class="ctl" data-id="${esc(cur.id)}">${'speaker_prev' in s?`<button class="sk" data-act="prev" aria-label="Forrige">${ic('prev')}</button>`:''}
+  <button class="pp" data-act="play" aria-label="${p?'Pause':'Afspil'}">${ic(p?'pause':'play')}</button>
+  ${'speaker_next' in s?`<button class="sk" data-act="next" aria-label="Næste">${ic('next')}</button>`:''}</div>
+  ${'volume_set' in s&&s.volume_set!=null?`<div class="vol" data-id="${esc(cur.id)}">${ic('vol')}${rng('vol',v,'Lydstyrke '+cur.name)}<span style="width:40px;text-align:right">${v}%</span></div>`:''}
+  ${grouped&&'sonos_ungroup' in s?`<div data-id="${esc(cur.id)}" style="margin-top:12px"><button class="btn" data-act="ungroup" style="width:100%">Opløs gruppe</button></div>`:''}`}
+
+function renderSec(){const rows=[];let alert=0;
+  const door=vars.find(v=>/dør/i.test(v.name)&&v.type==='boolean');
+  if(door){rows.push([door.name.replace(/åben/i,'').trim()||'Dør',door.value?'<span class="w">Åben</span>':'Lukket']);if(door.value)alert++}
+  for(const d of devices.filter(d=>d.type==='camera')){const m=st(d).alarm_motion;rows.push([d.name,m?'<span class="w">Bevægelse</span>':'Roligt']);if(m)alert++}
+  for(const d of devices.filter(d=>d.type==='doorbell'))rows.push([d.name+' (ringeklokke)','Batteri '+esc(st(d).measure_battery)+'%']);
+  for(const d of devices.filter(d=>d.state&&'alarm_presence' in d.state))rows.push([d.name+' · '+room(d),st(d).alarm_presence?'Tilstede':'Ingen']);
+  $('secR').textContent=alert?alert+' kræver opmærksomhed':'Roligt';
+  $('sec').innerHTML=`<div class="okbox${alert?' w':''}">${ic(alert?'warn':'check')}${alert?'Tjek punkterne herunder':'Døren er lukket, og kameraerne ser ingen bevægelse'}</div>`+rows.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${b}</span></div>`).join('')}
+
+function rem(t){if(!t||t==='0:00')return null;const[h,m]=String(t).split(':').map(Number);if(isNaN(h))return String(t);const tot=h*60+(m||0);
+  // Home Connect sender resttid som minutter:sekunder (fx 210:00)
+  const mins=h;return mins>=60?Math.floor(mins/60)+' t '+(mins%60)+' min':mins+' min'}
+
+function renderAppl(){const rows=[];
+  for(const d of devices){const s=st(d);
+    if('bshc_string.remaining_time' in s){const r=rem(s['bshc_string.remaining_time']),p=s['bshc_string.progress'];
+      rows.push([d.name,r?(p&&p!=='0%'?esc(p)+' · ':'')+esc(r)+' tilbage':(s.onoff?'Tændt, ikke startet':'Slukket')])}
+    else if(d.type==='vacuumcleaner')rows.push([d.name,(s.alarm_stuck?'<span class="w">Sidder fast</span> · ':'')+(s.is_cleaning?'Gør rent':'I dock')+' · '+esc(s.measure_battery)+'%'+(s.alarm_bin_full?' · <span class="w">Tøm beholder</span>':'')]);
+    else if(d.type==='settopbox')rows.push([d.name,s.onoff?'Tændt'+(s.now_playing_app?' · '+esc(s.now_playing_app):''):'Slukket'])}
+  const r=devices.find(d=>d.type==='vacuumcleaner');
+  if(r){const s=st(r),c=[['Hovedbørste',s.consumable_main_brush_hours_left],['Sidebørste',s.consumable_side_brush_hours_left],['Filter',s.consumable_filter_hours_left],['Sensorer',s.consumable_sensor_hours_left]].filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1])[0];
+    if(c)rows.push(['Roborock: '+c[0].toLowerCase(),(c[1]<24?'<span class="w">':'<span>')+esc(Math.round(c[1]))+' t tilbage</span>'])}
+  $('appl').innerHTML=rows.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${b}</span></div>`).join('')||'<div class="empty">Ingen apparater.</div>'}
+
+function renderRooms(){const names=roomSel?[roomSel]:roomNames();
+  $('roomsgrid').innerHTML=(roomSel?`<div style="grid-column:1/-1"><button class="btn" id="allr">← Alle rum</button></div>`:'')+names.map(n=>{
+    const ds=devices.filter(d=>room(d)===n),sw=ds.filter(isSw),sp=ds.filter(isSp),se=ds.filter(temp);
+    const sens=se.map(d=>`<div class="sens"><span><b>${n1(d.state.measure_temperature)}°</b></span>${d.state.measure_humidity!=null?`<span><b>${Math.round(d.state.measure_humidity)}%</b> fugt</span>`:''}</div>`).join('');
+    const tiles=sw.map(d=>{const s=st(d),o=!!s.onoff,dim=s.dim!=null&&'dim' in s,v=dim?Math.round(s.dim*100):0;
+      return `<div class="tl${o?' on':''}" data-id="${esc(d.id)}"><div class="hd"><button class="tap" data-act="toggle" aria-pressed="${o}"><b>${esc(d.name)}</b><span>${o?'Tændt'+(dim?' · '+v+'%':''):'Slukket'}</span></button><button class="sw" role="switch" aria-checked="${o}" aria-label="${esc(d.name)}" data-act="toggle"></button></div>${dim?rng('dim',v,'Lysstyrke '+d.name):''}</div>`}).join('')
+      +sp.map(d=>{const s=st(d),p=!!s.speaker_playing;return `<div class="tl${p?' on':''}" data-id="${esc(d.id)}"><button class="tap" data-act="play"><b>${esc(d.name)}</b><span>${p?'Spiller – tryk for pause':(s.speaker_track||s.sonos_sound_input)?'Tryk for at afspille':'Intet valgt'}</span></button></div>`}).join('');
+    return `<div class="card"><h3>${ic(RICON[n]||'home')}${esc(n)}<span class="r">${sw.filter(d=>st(d).onoff).length} tændt</span></h3>${sens}<div class="tiles">${tiles}</div></div>`}).join('');
+  const a=$('allr');if(a)a.onclick=()=>{roomSel=null;renderRooms();renderSide()}}
+
+function renderClimate(){const se=devices.filter(temp);
+  $('clCards').innerHTML=se.map(d=>`<div class="card"><h3>${ic('temp')}${esc(room(d))}<span class="r">${esc(d.name)}</span></h3><div class="sens"><span><b>${n1(d.state.measure_temperature)}°</b></span>${d.state.measure_humidity!=null?`<span><b>${Math.round(d.state.measure_humidity)}%</b> fugt</span>`:''}</div></div>`).join('')
+  +(wxDev()?(w=>`<div class="card"><h3>${ic('cloud')}Ude<span class="r">Yr.no</span></h3><div class="sens"><span><b>${n1(w.measure_temperature)}°</b></span>${w.measure_humidity!=null?`<span><b>${Math.round(w.measure_humidity)}%</b> fugt</span>`:''}</div></div>`)(wxDev().state):'');
+  drawCl()}
+
+function renderBats(){const b=devices.filter(d=>d.state&&d.state.measure_battery!=null).sort((a,b)=>a.state.measure_battery-b.state.measure_battery);
+  $('bats').innerHTML=b.map(d=>{const v=d.state.measure_battery,c=v<30?'var(--warn)':v<50?'var(--amb)':'var(--ok)';
+    return `<div class="bat"><span>${esc(d.name)} <span style="color:var(--mute)">· ${esc(room(d))}</span></span><span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></i></span><span class="num${v<30?' w':''}">${esc(v)}%</span></div>`}).join('')||'<div class="empty">Ingen batterienheder.</div>'}
+
+let camEv={},camW=new Set();
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'lige nu':m<60?m+' min siden':m<1440?Math.floor(m/60)+' t siden':new Date(t).toLocaleDateString('da-DK',{day:'numeric',month:'short'})+' kl. '+new Date(t).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'})};
+function watchCam(id,cap){const k='homey:device:'+id+':'+cap;if(camW.has(k)||!mcp)return;camW.add(k);loadCam(k)}
+async function loadCam(k){try{camEv[k]=(await fetchLog(k)).filter(x=>x.v===true).sort((a,b)=>new Date(b.t)-new Date(a.t)).slice(0,20);renderCams()}catch(e){}}
+function renderCams(){const cams=devices.filter(d=>d.type==='camera');
+  if(view==='cams')for(const c of cams)watchCam(c.id,'alarm_motion');
+  const out=devices.filter(d=>isSw(d)&&room(d)==='Udendørs'),bell=devices.filter(d=>d.type==='doorbell');
+  const day=Date.now()-864e5;
+  $('cams').innerHTML=cams.map(c=>{const s=st(c),m=!!s.alarm_motion,snd=!!s.alarm_sound,
+      em=camEv['homey:device:'+c.id+':alarm_motion'],es=camEv['homey:device:'+c.id+':alarm_sound']||[];
+      const all=[...(em||[]).map(e=>({t:e.t,k:'Bevægelse'})),...es.map(e=>({t:e.t,k:'Lyd'}))].sort((a,b)=>new Date(b.t)-new Date(a.t));
+      const n24=all.filter(e=>+new Date(e.t)>day).length;
+      return `<div class="card cam${m||snd?' alert':''}"><h3>${ic('cam')}${esc(c.name)}<span class="r">${esc(room(c))}</span></h3>
+      <div class="scr">${ic('cam')}<span class="tag"><i></i>${m?'Bevægelse nu':snd?'Lyd registreret':'Roligt'}</span></div>
+      <div class="li"><span>Sidste bevægelse</span><span>${em?(em[0]?esc(ago(em[0].t)):'Ingen registreret'):'Henter …'}</span></div>
+      ${'alarm_sound' in s?`<div class="li"><span>Sidste lyd</span><span>${es[0]?esc(ago(es[0].t)):'Ingen registreret'}</span></div>`:''}
+      <div class="li"><span>Hændelser sidste døgn</span><span>${n24}</span></div>
+      ${all.length?`<div class="sub">Seneste hændelser</div><div class="ev">${all.slice(0,10).map(e=>`<div class="li"><span>${esc(e.k)}</span><span>${esc(ago(e.t))}</span></div>`).join('')}</div>`:''}</div>`}).join('')||'<div class="empty">Ingen kameraer fundet.</div>';
+  $('cams').innerHTML+=`<div class="card"><h3>${ic('bulb')}Lys udenfor<span class="r">${out.filter(d=>st(d).onoff).length} tændt</span></h3><div class="lights">${out.map(d=>{const o=!!st(d).onoff;
+    return `<div class="lr${o?' on':''}" data-id="${esc(d.id)}"><span class="ib">${ic('bulb')}</span><div class="t"><b>${esc(d.name)}</b><span>${o?'Tændt':'Slukket'}</span></div><button class="sw" role="switch" aria-checked="${o}" aria-label="${esc(d.name)}" data-act="toggle"></button></div>`}).join('')||'<div class="empty">Ingen udendørs lys.</div>'}</div>
+    ${bell.map(b=>`<div class="li" style="margin-top:8px"><span>${esc(b.name)} (ringeklokke)</span><span class="${st(b).measure_battery<30?'w':''}">Batteri ${esc(st(b).measure_battery)}%</span></div>`).join('')}</div>`}
+const FICON=f=>/lys|lampe|bademøbel|morgen/i.test(f)?'bulb':/sonos|p4|nyheder|musik/i.test(f)?'music':/tv/i.test(f)?'tv':/dør|ring/i.test(f)?'door':/sluk/i.test(f)?'bulb':'flow';
+function renderFlows(){const vis=flows.filter(f=>showAll||!HIDE.test(f.name)),hid=flows.filter(f=>HIDE.test(f.name)).length;
+  $('flows').innerHTML=vis.map(f=>{const a=armed[f.id];return `<button class="fl${a===true?' arm':a==='done'?' done':''}" data-flow="${esc(f.id)}"><span class="ib">${ic(FICON(f.name))}</span><div><b>${esc(f.name)}</b><span>${a===true?'Tryk igen for at starte':a==='done'?'Startet':a==='busy'?'Starter …':'Start'}</span></div></button>`}).join('')||'<div class="empty">Ingen flows.</div>';
+  const m=$('morefl');m.hidden=!hid;m.textContent=showAll?'Skjul test- og logflows':`Vis test- og logflows (${hid})`}
+
+const DESC=[[/thunder/i,'Torden'],[/snow show/i,'Snebyger'],[/snow/i,'Sne'],[/sleet/i,'Slud'],[/rain show/i,'Regnbyger'],[/rain/i,'Regn'],[/fog/i,'Tåge'],[/partly/i,'Delvis skyet'],[/fair/i,'Let skyet'],[/clear/i,'Klart'],[/cloud/i,'Overskyet']];
+function dk(desc){let t=String(desc||'');let o=(DESC.find(([r])=>r.test(t))||[0,t])[1];if(/^light/i.test(t))o='Let '+o.toLowerCase();if(/^heavy/i.test(t))o='Kraftig '+o.toLowerCase();return o}
+const hm=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,'0')+'.'+m[2]:'–'};
+const dir=v=>String(v||'').replace(/W/g,'V');
+function isNight(w){const n=new Date(),c=n.getHours()*60+n.getMinutes(),p=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};const r=p(w.sunrise_time),s=p(w.sunset_time);return r!=null&&s!=null&&(c<r||c>s)}
+function wxSvg(desc,night){const d=String(desc||'').toLowerCase(),cloud='<path d="M18 48a10 10 0 0 1-1.5-19.9A14 14 0 0 1 43 24a10 10 0 0 1 3 19.6V48z" fill="#c9d1d9"/>',
+  sun=night?'<path d="M30 8a14 14 0 1 0 16 18A12 12 0 0 1 30 8z" fill="#cdd6f4"/>':'<circle cx="24" cy="22" r="10" fill="#f7c35f"/><g stroke="#f7c35f" stroke-width="3" stroke-linecap="round"><path d="M24 4v4M24 36v4M6 22h4M38 22h4M11 9l3 3M34 32l3 3M11 35l3-3M34 12l3-3"/></g>',
+  drops='<g stroke="#5aa7e6" stroke-width="3" stroke-linecap="round"><path d="M22 52l-2 6M32 52l-2 6M42 52l-2 6"/></g>',
+  flakes='<g fill="#eef0f2"><circle cx="21" cy="55" r="2.4"/><circle cx="31" cy="58" r="2.4"/><circle cx="41" cy="55" r="2.4"/></g>',
+  bolt='<path d="M33 46l-6 10h6l-3 8 9-12h-6l3-6z" fill="#f7c35f"/>';
+  if(/clear/.test(d))return night?'<path d="M30 10a20 20 0 1 0 22 26A17 17 0 0 1 30 10z" fill="#cdd6f4"/>':'<circle cx="32" cy="32" r="13" fill="#f7c35f"/><g stroke="#f7c35f" stroke-width="3.4" stroke-linecap="round"><path d="M32 6v6M32 52v6M6 32h6M52 32h6M14 14l4 4M46 46l4 4M14 50l4-4M46 18l4-4"/></g>';
+  if(/fog/.test(d))return '<g stroke="#c9d1d9" stroke-width="4" stroke-linecap="round"><path d="M10 24h44M14 34h36M10 44h44"/></g>';
+  const base=(/fair|partly/.test(d)?sun:'')+cloud;
+  return base+(/thunder/.test(d)?bolt:/snow|sleet/.test(d)?flakes:/rain/.test(d)?drops:'')}
+function renderWx(){const w=wxDev();
+  if(!w){$('wxBig').textContent='–°';$('wxMeta').textContent=devices.length?'Ingen Yr-enhed fundet i Homey.':'Henter vejr fra Yr …';$('wxMinis').innerHTML='';$('wxIcon').innerHTML='';drawWx();return}
+  const s=w.state,night=isNight(s),svg=wxSvg(s.weather_description,night);
+  WXLOG='homey:device:'+w.id+':measure_temperature';watchLog(WXLOG);
+  $('wxT').textContent=Math.round(s.measure_temperature)+'°';$('wxH').textContent=dk(s.weather_description);$('wxTopI').innerHTML=svg;
+  $('wxIcon').innerHTML=svg;$('wxBig').textContent=n1(s.measure_temperature)+'°';
+  const fl=s['measure_temperature.feels_like'],mn=s['measure_temperature.min_next_6_hours'],mx=s['measure_temperature.max_next_6_hours'];
+  $('wxMeta').innerHTML='<b>'+esc(dk(s.weather_description))+'</b>'+(fl!=null?'Føles som '+esc(n1(fl))+'°':'')+(mn!=null&&mx!=null?'<br>Næste 6 t: '+esc(n1(mn))+'° til '+esc(n1(mx))+'°':'');
+  const rain=(mm,p)=>mm!=null?n1(mm)+' mm'+(p?' ('+Math.round(p)+'%)':''):'–';
+  const M=[['Vind',s.measure_wind_strength1!=null?Math.round(s.measure_wind_strength1)+' m/s '+dir(s.measure_wind_direction):'–'],
+    ['Vindstød',s.measure_gust_strength1!=null?Math.round(s.measure_gust_strength1)+' m/s':'–'],
+    ['Regn 1 t',rain(s['measure_rain.next_1_hour'],s.measure_rain_next_1_hour)],
+    ['Regn 6 t',rain(s['measure_rain.next_6_hours'],s.measure_rain_next_6_hours)],
+    ['Luftfugtighed',s.measure_humidity!=null?Math.round(s.measure_humidity)+'%':'–'],
+    ['Sol op / ned',hm(s.sunrise_time)+' / '+hm(s.sunset_time)]];
+  $('wxMinis').innerHTML=M.map(([a,b])=>`<div class="mini"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
+  $('wxSrc').textContent='Yr.no · prognose '+hm(s.forecast_time);drawWx()}
+
+// ---------- charts ----------
+const fv=(v,span)=>span<4?n1(v):Math.round(v);
+function line(svg,series,opt){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const pl=34,pr=opt.right?38:10,pt=12,pb=24;
+  const all=series[0].e;if(all.length<3){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#97a1ab" text-anchor="middle" font-size="13">Kurven bygges op i løbet af det næste døgn</text>`;return}
+  const t0=+new Date(all[0].t),t1=+new Date(all[all.length-1].t)||t0+1,X=t=>pl+(+new Date(t)-t0)/(t1-t0||1)*(W-pl-pr);
+  let out='';const ticks=W<520?3:5;
+  for(let i=0;i<=ticks;i++){const tt=t0+(t1-t0)*i/ticks,x=pl+(W-pl-pr)*i/ticks;out+=`<text x="${x}" y="${H-6}" fill="#97a1ab" font-size="11" text-anchor="${i===0?'start':i===ticks?'end':'middle'}">${new Date(tt).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'})}</text>`}
+  series.forEach((s,k)=>{if(!s.e.length)return;const vs=s.e.map(x=>x.v);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<1){lo-=.5;hi+=.5}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+    const Y=v=>pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);
+    if(k===0)for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;out+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b333b"/><text x="${pl-6}" y="${Y(v)+4}" fill="#97a1ab" font-size="11" text-anchor="end">${fv(v,hi-lo)}${s.u}</text>`}
+    else for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;out+=`<text x="${W-pr+6}" y="${Y(v)+4}" fill="${s.c}" font-size="11">${fv(v,hi-lo)}${s.u}</text>`}
+    const pts=s.e.map(x=>X(x.t).toFixed(1)+','+Y(x.v).toFixed(1));
+    if(k===0)out+=`<defs><linearGradient id="g${svg.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.c}" stop-opacity=".35"/><stop offset="1" stop-color="${s.c}" stop-opacity="0"/></linearGradient></defs><polygon points="${pl},${H-pb} ${pts.join(' ')} ${X(s.e[s.e.length-1].t)},${H-pb}" fill="url(#g${svg.id})"/>`;
+    out+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const lp=s.e[s.e.length-1];out+=`<circle cx="${X(lp.t)}" cy="${Y(lp.v)}" r="4" fill="#fff"/>`});
+  svg.innerHTML=out}
+const drawWx=()=>line($('wxFig'),[{e:(WXLOG&&ins[WXLOG])||[],c:'#f7c35f',u:'°'}],{});
+const drawCl=()=>{line($('clFig'),[{e:ins[TMPLOG]||[],c:'#f7c35f',u:'°'},{e:ins[HUMLOG]||[],c:'#5aa7e6',u:'%'}],{right:true});$('clR').innerHTML='<span style="color:#f7c35f">Temperatur</span> · <span style="color:#5aa7e6">Fugt</span>'};
+const ro=new ResizeObserver(()=>{drawWx();drawCl();drawEl()});ro.observe($('elFig'));ro.observe($('wxFig'));ro.observe($('clFig'));
+
+// ---------- actions ----------
+async function setCap(id,vals,keep=true){if(keep){pending[id]={v:{...(pending[id]?.v||{}),...vals},until:Date.now()+6000};renderAll()}
+  try{for(const[c,v]of Object.entries(vals))await api('PUT',`devices/device/${encodeURIComponent(id)}/capability/${encodeURIComponent(c)}`,{value:v});setTimeout(pollDevices,700)}
+  catch(e){delete pending[id];renderAll();if(e.status===401||e.status===403)onErr(e);else note(friendly(devices.find(d=>d.id===id),vals,e.message||''))}}
+// Oversæt enhedsfejl til almindeligt dansk – vis aldrig rå fejltekst
+function friendly(d,vals,msg){const n=esc(d?d.name:'Enheden');
+  if('speaker_playing' in vals&&/\b701\b|transition not available/i.test(msg))return n+' har ikke noget at afspille. Vælg musik i Sonos-appen, eller start et flow som "Start Dr nyheder".';
+  if(/speaker_(next|prev)/.test(Object.keys(vals).join())&&/\b70\d\b|upnp/i.test(msg))return n+' kan ikke skifte nummer lige nu, f.eks. fordi den spiller radio eller lyd fra tv.';
+  if(/unavailable|not available|offline|timeout|ETIMEDOUT|EHOSTUNREACH/i.test(msg))return n+' svarer ikke. Tjek at den har strøm og er på netværket.';
+  return n+' reagerede ikke som forventet. Tjek om den ændrede sig, før du prøver igen.'}
+
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('.tab');if(tb){setView(tb.dataset.v);return}
+  const rb=e.target.closest('[data-room]');if(rb){roomSel=rb.dataset.room;setView('rooms');return}
+  const sp=e.target.closest('[data-sp]');if(sp){spSel=sp.dataset.sp;LS.set('sp',spSel);renderSonos();return}
+  const b=e.target.closest('[data-act]');if(!b||!mcp||b.tagName==='INPUT')return;
+  const host=b.closest('[data-id]');if(!host)return;const id=host.dataset.id,d=devices.find(x=>x.id===id);if(!d)return;const s=st(d);
+  ({toggle:()=>setCap(id,{onoff:!s.onoff}),play:()=>setCap(id,{speaker_playing:!s.speaker_playing}),
+    next:()=>setCap(id,{speaker_next:true},false),prev:()=>setCap(id,{speaker_prev:true},false),ungroup:()=>setCap(id,{sonos_ungroup:true},false)}[b.dataset.act]||(()=>{}))()});
+document.addEventListener('input',e=>{const r=e.target;if(r.type==='range'){r.style.setProperty('--p',r.value+'%');const lab=r.parentElement.querySelector('span[style*="width:40px"]');if(lab)lab.textContent=r.value+'%'}});
+document.addEventListener('change',e=>{const r=e.target;if(r.type!=='range'||!mcp)return;const h=r.closest('[data-id]');if(!h)return;const id=h.dataset.id,v=r.value/100;
+  if(r.dataset.act==='dim')setCap(id,{dim:Math.max(.01,v),onoff:true});if(r.dataset.act==='vol')setCap(id,{volume_set:v})});
+
+function setView(v){view=v;for(const t of document.querySelectorAll('.tab'))t.classList.toggle('sel',t.dataset.v===v);
+  for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;if(v!=='rooms')roomSel=null;renderRooms();renderSide();
+  if(v==='climate'){watchLog(TMPLOG);watchLog(HUMLOG);renderClimate();requestAnimationFrame(drawCl)}if(v==='cams')renderCams();if(v==='cal'){renderMonth()}if(v==='home')requestAnimationFrame(drawWx);window.scrollTo(0,0)}
+
+$('flows').addEventListener('click',async e=>{const b=e.target.closest('[data-flow]');if(!b||!mcp)return;const id=b.dataset.flow;
+  if(armed[id]==='busy')return;
+  if(armed[id]!==true){armed={[id]:true};renderFlows();setTimeout(()=>{if(armed[id]===true){delete armed[id];renderFlows()}},4000);return}
+  const f=flows.find(x=>x.id===id);armed[id]='busy';renderFlows();
+  try{await api('POST',(f.type==='standard'?'flow/flow/':'flow/advancedflow/')+encodeURIComponent(id)+'/trigger');armed[id]='done';setTimeout(()=>refresh(true),4000);renderFlows();setTimeout(()=>{delete armed[id];renderFlows()},2500)}
+  catch(err){delete armed[id];renderFlows();note('Flowet "'+esc(f.name)+'" svarede ikke som ventet – tjek i Homey om det kørte, før du prøver igen.')}});
+$('morefl').onclick=()=>{showAll=!showAll;renderFlows()};
+
+let offArm=0;
+$('alloff').onclick=async()=>{const b=$('alloff');if(!mcp)return;
+  if(Date.now()-offArm>4000){offArm=Date.now();b.style.background='var(--warn)';b.style.color='#2a0a00';b.textContent='Tryk igen: sluk alt lys';
+    setTimeout(()=>{b.style.background='';b.style.color='';b.textContent='Sluk alt lys'},4000);return}
+  offArm=0;b.style.background='';b.style.color='';b.textContent='Sluk alt lys';
+  const on=devices.filter(d=>isSw(d)&&st(d).onoff);if(!on.length)return;
+  const state={};for(const d of on){state[d.id]={onoff:false};pending[d.id]={v:{onoff:false},until:Date.now()+6000}}renderAll();
+  const r=await Promise.allSettled(on.map(d=>api('PUT',`devices/device/${encodeURIComponent(d.id)}/capability/onoff`,{value:false})));
+  if(r.some(x=>x.status==='rejected'))note('Ikke alt lys blev slukket. Siden henter den rigtige tilstand.');setTimeout(pollDevices,700)};
+
+// Hent med det samme, når skærmen vågner
+function refresh(){if(!mcp)return;pollDevices();pollVars()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+$('fs').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}catch(e){}};
+$('rf').onclick=()=>{refresh();for(const id of logW)loadLog(id)};$('cfg').onclick=()=>showSetup();
+
+const logW=new Set();
+async function fetchLog(id){const i=id.lastIndexOf(':'),uri=id.slice(0,i),cap=id.slice(i+1),res=id===ELLOG?'today':'last24Hours';
+  const r=await api('GET',`insights/log/${encodeURIComponent(uri)}/${encodeURIComponent(cap)}/entry?resolution=${res}`);
+  return (Array.isArray(r)?r:(r.values||r.entries||[])).filter(x=>x&&x.v!=null)}
+function watchLog(id){if(!mcp||!id||logW.has(id))return;logW.add(id);loadLog(id)}
+async function loadLog(id){try{ins[id]=(await fetchLog(id)).sort((a,b)=>new Date(a.t)-new Date(b.t));if(id===WXLOG)drawWx();if(id===ELLOG)drawEl();if(view==='climate')renderClimate()}catch(e){ins[id]=ins[id]||[]}}
+// ---------- hentning ----------
+let zones={},busy=false;
+const zpath=id=>{const n=[];let z=zones[id],g=0;while(z&&g++<12){n.unshift(z.name);z=zones[z.parent]}return n.join(' > ')};
+const conv=o=>Object.values(o||{}).map(d=>{const state={};for(const[k,c]of Object.entries(d.capabilitiesObj||{}))state[k]=c&&c.value;return{id:d.id,name:d.name,type:d.class,zoneId:d.zone,zone:zpath(d.zone),state,available:d.available}});
+async function pollDevices(){if(busy)return;busy=true;try{if(!Object.keys(zones).length)zones=await api('GET','zones/zone');devices=conv(await api('GET','devices/device'));
+    for(const k in pending)if(pending[k].until<Date.now())delete pending[k];failN=0;note('');$('dot').className='dot';lastData=Date.now();
+    $('fresh').textContent='Live · '+new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
+  catch(e){onErr(e)}finally{busy=false}}
+async function pollVars(){try{vars=Object.values(await api('GET','logic/variable'));renderSec();loadCal()}catch(e){}}
+async function pollFlows(){try{const a=Object.values(await api('GET','flow/flow')).map(f=>({...f,type:'standard'})),b=Object.values(await api('GET','flow/advancedflow')).map(f=>({...f,type:'advanced'}));
+    flows=a.concat(b).filter(f=>f.enabled!==false).sort((x,y)=>x.name.localeCompare(y.name,'da'));renderFlows()}catch(e){}}
+let timers=[];
+function start(){timers.forEach(clearInterval);timers=[];mcp=true;zones={};note('Forbinder til Homey …');pollDevices();pollVars();pollFlows();renderWx();
+  timers.push(setInterval(()=>{if(document.visibilityState!=='hidden')pollDevices()},5000));
+  timers.push(setInterval(()=>{if(document.visibilityState!=='hidden')pollVars()},60000));
+  timers.push(setInterval(pollFlows,600000));
+  timers.push(setInterval(()=>{for(const id of logW)loadLog(id);for(const k of camW)loadCam(k)},600000))}
+// ---------- opsætning ----------
+function showSetup(){$('fAddr').value=CFG.addr||(location.protocol==='https:'?'https://192-168-1-111.homey.homeylocal.com':'http://192.168.1.111');$('fKey').value=CFG.key;$('fMsg').textContent='';$('setup').hidden=false}
+$('fCancel').onclick=()=>{$('setup').hidden=true};
+$('setupForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('fAddr').value.trim().replace(/\/+$/,''),k=$('fKey').value.trim();$('fMsg').textContent='Tester forbindelsen …';
+  try{await api('GET','zones/zone',null,a,k);LS.set('homeyAddr',a);LS.set('homeyKey',k);$('fMsg').textContent='Forbundet!';setTimeout(()=>{$('setup').hidden=true;start()},500)}
+  catch(err){$('fMsg').textContent=err&&err.status===401||err&&err.status===403?'Homey svarede, men afviste API-nøglen. Tjek nøglen og dens rettigheder.':'Kunne ikke nå Homey på '+a+'. Tjek adressen, og at enheden er på hjemmenetværket.'}});
+
+// ---------- Elpris (Elpriser.dk) ----------
+const elDev=()=>devices.find(d=>d.state&&'measure_monetary.price' in d.state);
+let ELLOG=null;const LVL={cheap:'Billig',mid:'Middel',expensive:'Dyr'};
+function renderEl(){const d=elDev(),c=$('elCard');if(!d){c.hidden=true;return}c.hidden=false;const s=d.state,p=s['measure_monetary.price'];
+  $('elBig').textContent=p!=null?n1x(p):'–';const l=$('elLvl');l.className='lvl '+(s.elpriser_level||'');l.textContent=LVL[s.elpriser_level]||'';
+  const pc=s.elpriser_percentile;$('elMark').style.left=(pc!=null?pc:50)+'%';$('elPct').textContent=pc!=null?'Dyrere end '+Math.round(pc)+' % af dagens kvarterer':'';
+  $('elR').textContent=esc(d.name);ELLOG='homey:device:'+d.id+':measure_monetary.price';watchLog(ELLOG);drawEl()}
+const n1x=v=>Number(v).toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2});
+function drawEl(){const svg=$('elFig');if(!svg)return;const e=(ELLOG&&ins[ELLOG])||[];
+  if(e.length<3){const W=svg.clientWidth,H=svg.clientHeight;svg.innerHTML=W?`<text x="${W/2}" y="${H/2}" fill="#97a1ab" text-anchor="middle" font-size="13">Kurven fyldes ud i løbet af dagen</text>`:'';return}
+  line(svg,[{e,c:'#f7c35f',u:''}],{})}
+
+// ---------- Google Kalender (kun "Fælles") ----------
+const pad=n=>String(n).padStart(2,'0');
+const loc=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T00:00:00`;
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+let allEv=null,calErr=null,mOff=0,selDay=null,calStamp=0;
+function monthRange(){const t=new Date();const f=new Date(t.getFullYear(),t.getMonth()+mOff,1);const st=new Date(f);st.setDate(1-((f.getDay()+6)%7));const en=new Date(st);en.setDate(st.getDate()+42);return{f,st,en}}
+const watchMonth=()=>{};
+// Kalenderen hentes af et HomeyScript, der gemmer aftalerne i Logik-variablen "Dashboard kalender"
+function loadCal(){const v=vars.find(x=>/dashboard.?kalender/i.test(x.name||''));
+  if(!v){calErr='Kalenderen er ikke sat op endnu: Homey mangler variablen "Dashboard kalender" og scriptet, der fylder den.';allEv=null;renderCal();return}
+  try{const j=JSON.parse(v.value||'{}'),list=Array.isArray(j)?j:(j.ev||[]);calStamp=j.u||0;
+    allEv=list.map(e=>({summary:e.t,location:e.l||'',start:e.a?{date:e.s}:{dateTime:e.s},end:e.e?(e.a?{date:e.e}:{dateTime:e.e}):null,_hol:e.h?1:0}));calErr=null}
+  catch(e){calErr=v.value?'Kalenderdata i Homey kunne ikke læses.':'Kalenderen er ikke hentet endnu. Kør scriptet "Dashboard kalender" i HomeyScript.';allEv=null}
+  renderCal()}
+const when=v=>{if(!v)return null;if(v.dateTime)return{d:new Date(v.dateTime),all:false};if(v.date){const[y,m,dd]=v.date.split('-').map(Number);return{d:new Date(y,m-1,dd),all:true}}
+  if(typeof v==='string')return v.includes('T')?{d:new Date(v),all:false}:when({date:v});return null};
+const hhmm=d=>d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
+function dayLabel(d){const t=new Date();t.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const diff=Math.round((x-t)/864e5);
+  const s=x.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});return diff===0?'I dag':diff===1?'I morgen':s[0].toUpperCase()+s.slice(1)}
+const items=list=>(list||[]).map(e=>{const a=when(e.start||e.startTime),b=when(e.end||e.endTime);return a?{t:e.summary||'(uden titel)',l:e.location||'',a,b,h:!!e._hol}:null}).filter(Boolean).sort((x,y)=>x.a.d-y.a.d);
+function tmText(x){if(x.a.all){const last=x.b?new Date(+x.b.d-864e5):x.a.d;return +last>+x.a.d?'Til '+last.toLocaleDateString('da-DK',{day:'numeric',month:'short'}):'Hele dagen'}
+  return hhmm(x.a.d)+(x.b?'–'+hhmm(x.b.d):'')}
+// hvilke dage dækker en aftale (heldags over flere dage)
+function days(x){const out=[];const s=new Date(x.a.d);s.setHours(0,0,0,0);let e=x.b?new Date(x.a.all?+x.b.d-1:+x.b.d-1):new Date(s);e.setHours(0,0,0,0);if(e<s)e=new Date(s);
+  for(let d=new Date(s);d<=e&&out.length<42;d.setDate(d.getDate()+1))out.push(dkey(d));return out}
+function renderCal(){const H=$('calHome');if(!H)return;
+  const miss='Kalenderen "Fælles" er ikke fundet i din Google Kalender.';
+  if(calErr){const t=esc(calErr);H.innerHTML=`<div class="empty">${t}</div>`;$('mGrid').innerHTML=`<div class="empty" style="grid-column:1/-1">${t}</div>`;$('calList').innerHTML='';return}
+  // Hjem: de næste 5
+  if(!allEv)H.innerHTML='<div class="empty">Henter kalender …</div>';
+  else{const now=Date.now(),it=items(allEv).filter(x=>(x.b?+x.b.d:+x.a.d+36e5)>now);
+    H.innerHTML=it.length?'<div class="chips">'+it.slice(0,5).map(x=>`<div class="cchip${x.h?' hol':''}"><small>${esc(dayLabel(x.a.d))} · ${esc(tmText(x))}</small><b>${esc(x.t)}</b>${x.l?`<span>${esc(x.l)}</span>`:''}</div>`).join('')+'</div>':'<div class="empty">Ingen kommende aftaler.</div>'}
+  renderMonth()}
+function renderMonth(){const{f,st}=monthRange();const t=f.toLocaleDateString('da-DK',{month:'long',year:'numeric'});$('mTitle').textContent=t[0].toUpperCase()+t.slice(1);
+  const list=allEv;const by={};for(const x of items(list||[]))for(const k of days(x))(by[k]=by[k]||[]).push(x);
+  const today=dkey(new Date());if(!selDay)selDay=today;
+  let h=['man','tir','ons','tor','fre','lør','søn'].map(w=>`<div class="wd">${w}</div>`).join('');
+  for(let i=0;i<42;i++){const d=new Date(st);d.setDate(st.getDate()+i);const k=dkey(d),ev=by[k]||[];
+    h+=`<button class="mc${d.getMonth()!==f.getMonth()?' out':''}${k===today?' today':''}${k===selDay?' sel':''}" data-day="${k}"><span class="dn">${d.getDate()}</span>${ev.slice(0,3).map(x=>`<span class="ev${x.h?' hol':''}">${x.a.all?'':esc(hhmm(x.a.d))+' '}${esc(x.t)}</span>`).join('')}${ev.length>3?`<span class="more">+${ev.length-3} mere</span>`:''}</button>`}
+  $('mGrid').innerHTML=list?h:h+'';
+  const sel=by[selDay]||[],[y,m,dd]=selDay.split('-').map(Number);
+  $('calList').innerHTML=`<div class="cday">${esc(dayLabel(new Date(y,m-1,dd)))}</div>`+(list?(sel.map(x=>`<div class="cev${x.h?' hol':''}"><span class="tm">${esc(tmText(x))}</span><div><b>${esc(x.t)}</b>${x.l?`<span>${esc(x.l)}</span>`:''}</div></div>`).join('')||'<div class="empty">Ingen aftaler denne dag.</div>'):'<div class="empty">Henter …</div>')}
+$('mGrid').addEventListener('click',e=>{const c=e.target.closest('[data-day]');if(c){selDay=c.dataset.day;renderMonth()}});
+$('mPrev').onclick=()=>{mOff--;watchMonth();renderMonth()};$('mNext').onclick=()=>{mOff++;watchMonth();renderMonth()};
+$('mToday').onclick=()=>{mOff=0;selDay=dkey(new Date());watchMonth();renderMonth()};
+
+// ---------- start ----------
+if(CFG.addr&&CFG.key)start();else{note('Siden er ikke forbundet til Homey endnu.',{label:'Opsætning',fn:showSetup});showSetup()}
+}
+</script>
+</body>
+</html>
