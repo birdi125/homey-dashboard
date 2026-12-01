@@ -573,7 +573,7 @@ async function loadLog(id){try{ins[id]=(await fetchLog(id)).sort((a,b)=>new Date
 let zones={},busy=false;
 const zpath=id=>{const n=[];let z=zones[id],g=0;while(z&&g++<12){n.unshift(z.name);z=zones[z.parent]}return n.join(' > ')};
 const conv=o=>Object.values(o||{}).map(d=>{const state={};for(const[k,c]of Object.entries(d.capabilitiesObj||{}))state[k]=c&&c.value;return{id:d.id,name:d.name,type:d.class,zoneId:d.zone,zone:zpath(d.zone),state,available:d.available,umsg:d.unavailableMessage||''}});
-async function pollDevices(){if(busy)return;busy=true;try{if(!Object.keys(zones).length)zones=await api('GET','zones/zone');devices=conv(await api('GET','devices/device'));
+async function pollDevices(){if(busy)return;busy=true;try{if(!Object.keys(zones).length)zones=await api('GET','zones/zone');devices=conv(await api('GET','devices/device')).filter(d=>d.available!==false); // enheder der ikke svarer skjules helt
     for(const k in pending)if(pending[k].until<Date.now())delete pending[k];failN=0;note('');$('dot').className='dot';lastData=Date.now();
     $('fresh').textContent='Live · '+new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
   catch(e){onErr(e)}finally{busy=false}}
