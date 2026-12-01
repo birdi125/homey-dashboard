@@ -120,6 +120,19 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .bat .bar{height:10px;border-radius:5px;background:var(--card2);overflow:hidden}.bat .bar i{display:block;height:100%;background:var(--ok)}
 .bat .num{text-align:right;font-variant-numeric:tabular-nums}
 .empty{color:var(--mute);padding:14px 2px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.psum{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.psum .mini b{font:700 22px Archivo,sans-serif}.psum .mini small{font-size:13px}
+.pbars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:190px;padding-top:18px;border-bottom:1px solid var(--line)}
+.pbars .b{position:relative;border-radius:5px 5px 0 0;min-height:4px}.pbars .b.cheap{background:var(--ok)}.pbars .b.mid{background:var(--amb)}.pbars .b.expensive{background:var(--warn)}
+.pbars .b.now{outline:2px solid #fff;outline-offset:1px}.pbars .b.past{opacity:.35}
+.pbars .b span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--mute);white-space:nowrap;margin-bottom:2px}
+.paxis{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;color:var(--mute);font-size:11px;text-align:center;margin-top:4px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:16px}
+.plist .pr{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:10px;padding:8px 12px;font-variant-numeric:tabular-nums}
+.plist .pr.now{box-shadow:inset 0 0 0 2px var(--amb)}.plist .pr.past{opacity:.45}
+.plist .pr i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px}.plist .cheap i{background:var(--ok)}.plist .mid i{background:var(--amb)}.plist .expensive i{background:var(--warn)}
+@media(max-width:640px){.pbars .b span{display:none}.paxis span:nth-child(odd){visibility:hidden}}
 .setup{position:fixed;inset:0;background:#000b;z-index:50;display:grid;place-items:center;padding:16px}.setup[hidden]{display:none}
 .setup form{width:min(100%,460px);display:flex;flex-direction:column;gap:14px}.setup label{display:flex;flex-direction:column;gap:6px;font-weight:500}
 .setup input{font:inherit;font-size:16px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:0 12px}
@@ -192,6 +205,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+ <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/></symbol>
  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></symbol>
  <symbol id="i-robot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/></symbol>
  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
@@ -224,6 +238,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
       <button class="tab" data-v="rooms"><svg class="i"><use href="#i-bulb"/></svg>Rum</button>
       <button class="tab" data-v="climate"><svg class="i"><use href="#i-temp"/></svg>Indeklima</button>
       <button class="tab" data-v="cal"><svg class="i"><use href="#i-cal"/></svg>Kalender</button>
+      <button class="tab" data-v="power"><svg class="i"><use href="#i-plug"/></svg>Elpris</button>
       <button class="tab" data-v="flows"><svg class="i"><use href="#i-flow"/></svg>Flows</button>
       <button class="tab" data-v="bat"><svg class="i"><use href="#i-bat"/></svg>Batterier</button>
     </nav>
@@ -266,6 +281,14 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
   <section class="view" id="v-cal" hidden><div class="card">
     <div class="mhead"><button class="btn" id="mPrev" aria-label="Forrige måned">‹</button><h3 id="mTitle" style="margin:0;flex:1;text-align:center">Måned</h3><button class="btn" id="mToday">I dag</button><button class="btn" id="mNext" aria-label="Næste måned">›</button></div>
     <div class="mgrid" id="mGrid"></div><div id="calList" class="mday"></div></div></section>
+  <section class="view" id="v-power" hidden>
+    <div class="card"><div class="phead"><h3 style="margin:0"><svg class="i"><use href="#i-bolt"/></svg>Elpris time for time</h3>
+      <div class="seg" style="margin:0"><button data-day="0" class="sel">I dag</button><button data-day="1">I morgen</button></div></div>
+      <div class="psum" id="pSum"></div>
+      <div class="pbars" id="pBars"></div><div class="paxis" id="pAxis"></div>
+      <div class="plist" id="pList"></div>
+      <p class="hint" id="pNote"></p></div>
+  </section>
   <section class="view" id="v-flows" hidden><div class="card"><h3><svg class="i"><use href="#i-flow"/></svg>Flows<span class="r">Tryk to gange for at starte</span></h3>
       <div class="flows" id="flows"></div><button class="btn" id="morefl" style="margin-top:12px" hidden></button></div></section>
   <section class="view" id="v-bat" hidden><div class="card"><h3><svg class="i"><use href="#i-bat"/></svg>Batterier<span class="r">Lavest først</span></h3><div id="bats"></div></div></section>
@@ -507,7 +530,7 @@ document.addEventListener('change',e=>{const r=e.target;if(r.type!=='range'||!mc
 
 function setView(v){view=v;for(const t of document.querySelectorAll('.tab'))t.classList.toggle('sel',t.dataset.v===v);
   for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;if(v!=='rooms')roomSel=null;renderRooms();renderSide();
-  if(v==='climate'){watchLog(TMPLOG);watchLog(HUMLOG);renderClimate();requestAnimationFrame(drawCl)}if(v==='cams')renderCams();if(v==='cal'){renderMonth()}if(v==='home')requestAnimationFrame(drawWx);window.scrollTo(0,0)}
+  if(v==='climate'){watchLog(TMPLOG);watchLog(HUMLOG);renderClimate();requestAnimationFrame(drawCl)}if(v==='cams')renderCams();if(v==='cal'){renderMonth()}if(v==='power'){renderPower();loadPrices()}if(v==='home')requestAnimationFrame(drawWx);window.scrollTo(0,0)}
 
 $('flows').addEventListener('click',async e=>{const b=e.target.closest('[data-flow]');if(!b||!mcp)return;const id=b.dataset.flow;
   if(armed[id]==='busy')return;
@@ -554,7 +577,7 @@ let timers=[];
 function start(){timers.forEach(clearInterval);timers=[];mcp=true;zones={};note('Forbinder til Homey …');pollDevices();pollVars();pollFlows();renderWx();
   timers.push(setInterval(()=>{if(document.visibilityState!=='hidden')pollDevices()},5000));
   timers.push(setInterval(()=>{if(document.visibilityState!=='hidden')pollVars()},60000));
-  timers.push(setInterval(pollFlows,600000));
+  timers.push(setInterval(pollFlows,600000));loadPrices();timers.push(setInterval(()=>loadPrices(),600000));
   timers.push(setInterval(()=>{for(const id of logW)loadLog(id);for(const k of camW)loadCam(k)},600000))}
 // ---------- opsætning ----------
 function showSetup(){$('fAddr').value=CFG.addr||(location.protocol==='https:'?'https://192-168-1-111.homey.homeylocal.com':'http://192.168.1.111');$('fKey').value=CFG.key;$('fMsg').textContent='';$('setup').hidden=false}
@@ -574,6 +597,38 @@ const n1x=v=>Number(v).toLocaleString('da-DK',{minimumFractionDigits:2,maximumFr
 function drawEl(){const svg=$('elFig');if(!svg)return;const e=(ELLOG&&ins[ELLOG])||[];
   if(e.length<3){const W=svg.clientWidth,H=svg.clientHeight;svg.innerHTML=W?`<text x="${W/2}" y="${H/2}" fill="#97a1ab" text-anchor="middle" font-size="13">Kurven fyldes ud i løbet af dagen</text>`:'';return}
   line(svg,[{e,c:'#f7c35f',u:''}],{})}
+
+// ---------- Elpris time for time (elpriser.org + Vores Elnet nettarif) ----------
+// elpriser.org "inkl_alt" = spot + Energinet + elafgift + moms (alt undtagen netselskabets tarif).
+// Vores Elnet Nettarif C ekskl. moms (dec. 2026): 00-06 lav, 06-17 høj, 17-21 spids, 21-24 høj.
+const TARIF={lav:0.08,hoj:0.23,spids:0.69},MOMS=1.25;
+const tarif=h=>(h<6?TARIF.lav:h>=17&&h<21?TARIF.spids:TARIF.hoj)*MOMS;
+let pDay=0,pData={},pFetched={};
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+async function loadPrices(force){const now=Date.now();for(const off of[0,1]){const d=new Date();d.setDate(d.getDate()+off);const k=ymd(d);
+    if(!force&&pData[k]&&(off===0||pData[k].length))continue;if(!force&&pFetched[k]&&now-pFetched[k]<(off?20*60000:3600000))continue;pFetched[k]=now;
+    try{const r=await fetch('https://elpriser.org/api/prices?area=DK1&mode=inkl_alt&date='+k);if(!r.ok)throw 0;const j=await r.json();
+      const arr=(j.prices||[]).map(x=>({h:x.hour,p:x.price+tarif(x.hour)}));pData[k]=arr;try{localStorage.setItem('pr_'+k,JSON.stringify(arr))}catch(e){}}
+    catch(e){try{const c=localStorage.getItem('pr_'+k);if(c)pData[k]=JSON.parse(c)}catch(_){}}}
+  if(view==='power')renderPower()}
+function lvl(p,arr){const v=arr.map(x=>x.p).sort((a,b)=>a-b),lo=v[Math.floor(v.length/3)],hi=v[Math.floor(2*v.length/3)];return p<=lo?'cheap':p>=hi?'expensive':'mid'}
+// Justér til samme niveau som Elpriser.dk-enheden i Homey (dækker fx leverandørtillæg)
+function offset(arr){const d=elDev();if(!d||pDay!==0)return 0;const h=new Date().getHours(),c=arr.find(x=>x.h===h),real=d.state['measure_monetary.price'];
+  if(!c||real==null)return 0;const o=real-c.p;return Math.abs(o)<0.6?o:0}
+function renderPower(){const d=new Date();d.setDate(d.getDate()+pDay);const k=ymd(d),raw=pData[k];
+  for(const b of document.querySelectorAll('#v-power .seg button'))b.classList.toggle('sel',+b.dataset.day===pDay);
+  if(!raw||!raw.length){$('pBars').innerHTML='';$('pList').innerHTML='';$('pSum').innerHTML='<div class="empty">'+(pDay?'Morgendagens priser er ikke udgivet endnu. De kommer normalt ved 13-tiden.':'Henter priser …')+'</div>';$('pNote').textContent='';return}
+  const o=offset(raw),arr=raw.map(x=>({h:x.h,p:x.p+o})),max=Math.max(...arr.map(x=>x.p)),nh=pDay===0?new Date().getHours():-1;
+  const sorted=arr.slice().sort((a,b)=>a.p-b.p),cheap3=sorted.filter(x=>x.h>=nh).slice(0,3).sort((a,b)=>a.h-b.h),avg=arr.reduce((a,x)=>a+x.p,0)/arr.length,cur=arr.find(x=>x.h===nh);
+  const hh=h=>pad(h)+'–'+pad((h+1)%24);
+  $('pSum').innerHTML=(cur?`<div class="mini"><small>Nu (${hh(nh)})</small><b>${n1x(cur.p)} kr</b></div>`:'')+
+    `<div class="mini"><small>Billigst (${hh(sorted[0].h)})</small><b>${n1x(sorted[0].p)} kr</b></div><div class="mini"><small>Dyrest (${hh(sorted[sorted.length-1].h)})</small><b>${n1x(sorted[sorted.length-1].p)} kr</b></div>`+
+    `<div class="mini"><small>Gennemsnit</small><b>${n1x(avg)} kr</b></div><div class="mini"><small>${pDay?'3 billigste timer':'3 billigste timer tilbage'}</small><b style="font-size:16px">${cheap3.map(x=>pad(x.h)).join(', ')}</b></div>`;
+  $('pBars').innerHTML=arr.map(x=>`<div class="b ${lvl(x.p,arr)}${x.h===nh?' now':''}${pDay===0&&x.h<nh?' past':''}" style="height:${Math.max(3,x.p/max*100)}%" title="${hh(x.h)}: ${n1x(x.p)} kr"><span>${n1x(x.p).replace(/,(\d)\d$/,',$1')}</span></div>`).join('');
+  $('pAxis').innerHTML=arr.map(x=>`<span>${pad(x.h)}</span>`).join('');
+  $('pList').innerHTML=arr.map(x=>`<div class="pr ${lvl(x.p,arr)}${x.h===nh?' now':''}${pDay===0&&x.h<nh?' past':''}"><span><i></i>${hh(x.h)}</span><b>${n1x(x.p)} kr</b></div>`).join('');
+  $('pNote').textContent='Kr./kWh inkl. spotpris, nettarif (Vores Elnet), afgifter og moms. Kilde: elpriser.org. '+(o?'Justeret til samme niveau som din Elpriser.dk-enhed i Homey.':'')}
+document.querySelector('#v-power .seg').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b){pDay=+b.dataset.day;renderPower()}});
 
 // ---------- Google Kalender (kun "Fælles") ----------
 const pad=n=>String(n).padStart(2,'0');
