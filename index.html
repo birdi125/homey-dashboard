@@ -205,7 +205,6 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 <div class="app">
 <aside>
   <div class="clockwrap"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
-  <div class="wx"><svg class="i" id="wxTopI" style="width:30px;height:30px" viewBox="0 0 64 64"></svg><div><b id="wxT">–°</b></div><div><small>Ude</small><small id="wxH">Fugt –</small></div></div>
   <nav class="rooms" id="rooms" aria-label="Rum"></nav>
   <div class="foot"><button class="sq" id="fs" aria-label="Fuld skærm"><svg class="i"><use href="#i-full"/></svg></button>
     <button class="sq" id="cfg" aria-label="Opsætning"><svg class="i"><use href="#i-gear"/></svg></button>
@@ -440,7 +439,7 @@ function renderWx(){const w=wxDev();
   if(!w){$('wxBig').textContent='–°';$('wxMeta').textContent=devices.length?'Ingen Yr-enhed fundet i Homey.':'Henter vejr fra Yr …';$('wxMinis').innerHTML='';$('wxIcon').innerHTML='';drawWx();return}
   const s=w.state,night=isNight(s),svg=wxSvg(s.weather_description,night);
   WXLOG='homey:device:'+w.id+':measure_temperature';watchLog(WXLOG);
-  $('wxT').textContent=Math.round(s.measure_temperature)+'°';$('wxH').textContent=dk(s.weather_description);$('wxTopI').innerHTML=svg;
+  
   $('wxIcon').innerHTML=svg;$('wxBig').textContent=n1(s.measure_temperature)+'°';
   const fl=s['measure_temperature.feels_like'],mn=s['measure_temperature.min_next_6_hours'],mx=s['measure_temperature.max_next_6_hours'];
   $('wxMeta').innerHTML='<b>'+esc(dk(s.weather_description))+'</b>'+(fl!=null?'Føles som '+esc(n1(fl))+'°':'')+(mn!=null&&mx!=null?'<br>Næste 6 t: '+esc(n1(mn))+'° til '+esc(n1(mx))+'°':'');
