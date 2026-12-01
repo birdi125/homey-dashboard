@@ -52,7 +52,7 @@ main{padding:16px;display:flex;flex-direction:column;gap:14px}
 .hero{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;background:linear-gradient(120deg,#222a33,#171c22)}
 .hero h1{font:800 clamp(34px,4vw,52px)/1.02 Archivo,sans-serif;margin:0 0 8px;letter-spacing:-.02em}
 .hero p{margin:0 0 12px;color:#cfd5db}
-.chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--amb2);color:var(--amb);font-weight:500;font-size:14px}
+.chip{background:none;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--amb2);color:var(--amb);font-weight:500;font-size:14px}
 .chip.ok{border-color:#2f6b4a;color:var(--ok)}
 .pills{display:flex;gap:10px;flex-wrap:wrap}
 .pill{background:#0006;border-radius:16px;padding:10px 14px;min-width:120px}
@@ -178,6 +178,8 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto}.rooms{flex-direction:row;overflow-x:auto;border:0;padding:0}.rb{flex:none}.clockwrap{display:flex;align-items:baseline;gap:14px}.top{flex-wrap:wrap}.tabs{flex:1 1 100%}aside{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 16px}.clockwrap{flex:1}aside .wx{order:0}.rooms{flex:1 1 100%;order:2}.foot{order:1}}
 @media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}.clock{font-size:40px}.minis{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}.cam.alert .tag i{animation:none}}
+.chip.ok{cursor:default}.chip .car{transition:transform .2s;margin-left:2px}.chip[aria-expanded=true] .car{transform:rotate(180deg)}
+.chipList{margin-top:10px;display:grid;gap:6px;max-width:520px}.chipList .it{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);font-size:14px}.chipList .it b{font-weight:600}.chipList .it span{color:#97a1ab;text-align:right}.chipList .msg{display:block;color:var(--amb);font-size:12px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -248,7 +250,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 
   <section class="view" id="v-home">
     <div class="card hero">
-      <div><h1 id="greet">Hej</h1><p id="heroSum">Henter dit hjem …</p><span class="chip ok" id="chip"><svg class="i"><use href="#i-check"/></svg>Forbinder</span></div>
+      <div><h1 id="greet">Hej</h1><p id="heroSum">Henter dit hjem …</p><button type="button" class="chip ok" id="chip" aria-expanded="false" aria-controls="chipList"><svg class="i"><use href="#i-check"/></svg>Forbinder</button><div class="chipList" id="chipList" hidden></div></div>
       <div class="pills" id="pills"></div>
     </div>
     <div class="card span topstrip">
@@ -344,6 +346,7 @@ function renderSide(){
   $('rooms').innerHTML=roomNames().map(n=>{const ds=devices.filter(d=>room(d)===n),on=ds.filter(d=>isSw(d)&&st(d).onoff).length,t=ds.find(temp)||ds.find(d=>d.state&&'weather_description' in d.state);
     return `<button class="rb${on?' lit':''}${roomSel===n&&view==='rooms'?' sel':''}" data-room="${esc(n)}"><span class="ic">${ic(RICON[n]||'home')}${on?`<span class="badge">${on}</span>`:''}</span><span class="n">${esc(n)}</span><span class="v">${t?n1(t.state.measure_temperature)+'°':''}</span></button>`}).join('')}
 
+let chipOpen=false;
 function renderHome(){
   const L=devices.filter(isSw),on=L.filter(d=>st(d).onoff),inT=devices.filter(temp),w=wxDev(),out=w?w.state.measure_temperature:null;
   const playing=devices.filter(d=>isSp(d)&&st(d).speaker_playing);
@@ -354,9 +357,12 @@ function renderHome(){
   $('heroSum').textContent=parts.join(' · ');
   const down=devices.filter(d=>d.available===false),low=devices.filter(d=>d.state&&d.state.measure_battery!=null&&d.state.measure_battery<30);
   const c=$('chip');
-  if(down.length){c.className='chip';c.innerHTML=ic('warn')+esc(down.length+(down.length===1?' enhed svarer ikke':' enheder svarer ikke'))}
-  else if(low.length){c.className='chip';c.innerHTML=ic('bat')+esc(low.length+(low.length===1?' batteri er lavt':' batterier er lave'))}
-  else{c.className='chip ok';c.innerHTML=ic('check')+'Alt kører normalt'}
+  const car='<svg class="i car" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',cl=$('chipList');
+  const row=(d,r)=>`<div class="it"><div><b>${esc(d.name)}</b>${d.umsg&&!r?`<span class="msg">${esc(d.umsg)}</span>`:''}</div><span>${r?r+' · ':''}${esc((d.zone||'').split(' > ').slice(1).join(' > ')||d.zone||'')}</span></div>`;
+  if(down.length){c.className='chip';c.innerHTML=ic('warn')+esc(down.length+(down.length===1?' enhed svarer ikke':' enheder svarer ikke'))+car;cl.innerHTML=down.map(d=>row(d)).join('')}
+  else if(low.length){c.className='chip';c.innerHTML=ic('bat')+esc(low.length+(low.length===1?' batteri er lavt':' batterier er lave'))+car;cl.innerHTML=low.map(d=>row(d,Math.round(d.state.measure_battery)+' %')).join('')}
+  else{c.className='chip ok';c.innerHTML=ic('check')+'Alt kører normalt';cl.innerHTML='';chipOpen=false}
+  cl.hidden=!chipOpen;c.setAttribute('aria-expanded',chipOpen)
   const dish=devices.find(d=>/opvask/i.test(d.name)),robot=devices.find(d=>d.type==='vacuumcleaner');
   const pills=[];
   if(dish){const r=rem(st(dish)['bshc_string.remaining_time']);pills.push(['Opvaskemaskine',r?r:'Klar'])}
@@ -516,6 +522,7 @@ function friendly(d,vals,msg){const n=esc(d?d.name:'Enheden');
   if(/unavailable|not available|offline|timeout|ETIMEDOUT|EHOSTUNREACH/i.test(msg))return n+' svarer ikke. Tjek at den har strøm og er på netværket.';
   return n+' reagerede ikke som forventet. Tjek om den ændrede sig, før du prøver igen.'}
 
+$('chip').addEventListener('click',()=>{if($('chip').classList.contains('ok'))return;chipOpen=!chipOpen;$('chipList').hidden=!chipOpen;$('chip').setAttribute('aria-expanded',chipOpen)});
 document.addEventListener('click',e=>{
   const tb=e.target.closest('.tab');if(tb){setView(tb.dataset.v);return}
   const rb=e.target.closest('[data-room]');if(rb){roomSel=rb.dataset.room;setView('rooms');return}
@@ -565,7 +572,7 @@ async function loadLog(id){try{ins[id]=(await fetchLog(id)).sort((a,b)=>new Date
 // ---------- hentning ----------
 let zones={},busy=false;
 const zpath=id=>{const n=[];let z=zones[id],g=0;while(z&&g++<12){n.unshift(z.name);z=zones[z.parent]}return n.join(' > ')};
-const conv=o=>Object.values(o||{}).map(d=>{const state={};for(const[k,c]of Object.entries(d.capabilitiesObj||{}))state[k]=c&&c.value;return{id:d.id,name:d.name,type:d.class,zoneId:d.zone,zone:zpath(d.zone),state,available:d.available}});
+const conv=o=>Object.values(o||{}).map(d=>{const state={};for(const[k,c]of Object.entries(d.capabilitiesObj||{}))state[k]=c&&c.value;return{id:d.id,name:d.name,type:d.class,zoneId:d.zone,zone:zpath(d.zone),state,available:d.available,umsg:d.unavailableMessage||''}});
 async function pollDevices(){if(busy)return;busy=true;try{if(!Object.keys(zones).length)zones=await api('GET','zones/zone');devices=conv(await api('GET','devices/device'));
     for(const k in pending)if(pending[k].until<Date.now())delete pending[k];failN=0;note('');$('dot').className='dot';lastData=Date.now();
     $('fresh').textContent='Live · '+new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
