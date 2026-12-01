@@ -153,6 +153,12 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .view[hidden]{display:none}
 #v-home{columns:3 340px;column-gap:16px}#v-home[hidden]{display:none}
 #v-home>.card{break-inside:avoid;display:block;margin-bottom:16px;width:100%}#v-home>.hero,#v-home>.span{column-span:all;display:flex}#v-home>.span{display:block}
+#v-home>.topstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;background:none;border:0;padding:0}
+.topstrip>.card{margin:0}.topstrip .fig{height:90px!important}.topstrip .big{font-size:46px}.topstrip .wxi{width:52px;height:52px}
+.topstrip .minis{grid-template-columns:repeat(2,minmax(0,1fr))}.topstrip .mini:nth-child(2),.topstrip .mini:nth-child(5){display:none}.topstrip .mini b{font-size:14px}.topstrip .sub{margin-top:8px}
+.tday{display:flex;flex-direction:column;gap:6px}.tday .cev{grid-template-columns:90px minmax(0,1fr);padding:8px 2px}
+@media(max-width:1000px){#v-home>.topstrip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#todayCard{grid-column:1/-1}}
+@media(max-width:640px){#v-home>.topstrip{grid-template-columns:minmax(0,1fr)}}
 .wx{justify-content:flex-start}
 @media(max-width:1300px){.app{grid-template-columns:200px minmax(0,1fr)}aside{padding:16px 10px}.clock{font-size:44px}.tab{padding:0 12px;gap:6px}main{padding:14px}.card{padding:14px}}
 @media(max-width:1180px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero{grid-column:1/-1}}
@@ -230,10 +236,8 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
       <div><h1 id="greet">Hej</h1><p id="heroSum">Henter dit hjem …</p><span class="chip ok" id="chip"><svg class="i"><use href="#i-check"/></svg>Forbinder</span></div>
       <div class="pills" id="pills"></div>
     </div>
-    <div class="card"><h3><svg class="i"><use href="#i-bulb"/></svg>Lys<span class="r" id="litN"></span></h3>
-      <div class="lights" id="lights"></div>
-      <button class="btn" id="alloff" style="width:100%;margin-top:10px">Sluk alt lys</button></div>
-    <div class="card"><h3><svg class="i"><use href="#i-cloud"/></svg>Vejret i Vissenbjerg<span class="r" id="wxSrc">Yr.no</span></h3>
+    <div class="card span topstrip">
+    <div class="card"><h3><svg class="i"><use href="#i-cloud"/></svg>Vejret<span class="r" id="wxSrc">Yr.no</span></h3>
       <div class="wxrow"><svg class="wxi" id="wxIcon" viewBox="0 0 64 64" aria-hidden="true"></svg><div class="big" id="wxBig">–°</div><div class="m" id="wxMeta">Henter vejr fra Yr …</div></div>
       <div class="minis" id="wxMinis"></div>
       <div class="sub">Temperatur det sidste døgn</div>
@@ -242,6 +246,11 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
       <div class="elrow"><div class="big" id="elBig">–</div><div><div class="elunit">kr./kWh inkl. nettarif, afgifter og moms</div><span class="lvl" id="elLvl"></span></div></div>
       <div class="pbar"><i id="elBar"></i><b id="elMark"></b></div><div class="pcap"><span>Billigst i dag</span><span id="elPct"></span><span>Dyrest</span></div>
       <div class="sub">Prisen i dag</div><div class="fig" style="height:120px"><svg id="elFig" role="img" aria-label="Elpris i dag"></svg></div></div>
+    <div class="card" id="todayCard"><h3><svg class="i"><use href="#i-cal"/></svg>I dag<span class="r" id="todayR"></span></h3><div id="todayList"><div class="empty">Henter kalender …</div></div></div>
+    </div>
+    <div class="card"><h3><svg class="i"><use href="#i-bulb"/></svg>Lys<span class="r" id="litN"></span></h3>
+      <div class="lights" id="lights"></div>
+      <button class="btn" id="alloff" style="width:100%;margin-top:10px">Sluk alt lys</button></div>
     <div class="card"><h3><svg class="i"><use href="#i-music"/></svg>Sonos og højttalere</h3><div id="sonos"><div class="empty">Henter …</div></div></div>
     <div class="card"><h3><svg class="i"><use href="#i-shield"/></svg>Sikring<span class="r" id="secR"></span></h3><div id="sec"></div></div>
     <div class="card span"><h3><svg class="i"><use href="#i-cal"/></svg>Næste aftaler<span class="r" id="calR">Fælles + helligdage</span></h3><div id="calHome"><div class="empty">Henter kalender …</div></div></div>
@@ -329,7 +338,7 @@ function renderHome(){
   const pills=[];
   if(dish){const r=rem(st(dish)['bshc_string.remaining_time']);pills.push(['Opvaskemaskine',r?r:'Klar'])}
   if(robot){const s=st(robot);pills.push(['Roborock',(s.is_cleaning?'Gør rent':'I dock')+' · '+s.measure_battery+'%'])}
-  const ed=elDev();if(ed)pills.push(['Elpris nu',n1x(ed.state['measure_monetary.price'])+' kr · '+(LVL[ed.state.elpriser_level]||'')]);else pills.push(['Enheder',devices.length+' i alt']);
+  
   $('pills').innerHTML=pills.map(([a,b])=>`<div class="pill"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
   // lights
   $('litN').textContent=on.length+' tændt';
@@ -451,7 +460,7 @@ function renderWx(){const w=wxDev();
     ['Luftfugtighed',s.measure_humidity!=null?Math.round(s.measure_humidity)+'%':'–'],
     ['Sol op / ned',hm(s.sunrise_time)+' / '+hm(s.sunset_time)]];
   $('wxMinis').innerHTML=M.map(([a,b])=>`<div class="mini"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
-  $('wxSrc').textContent='Yr.no · prognose '+hm(s.forecast_time);drawWx()}
+  $('wxSrc').textContent='Vissenbjerg · Yr.no';drawWx()}
 
 // ---------- charts ----------
 const fv=(v,span)=>span<4?n1(v):Math.round(v);
@@ -598,7 +607,11 @@ function renderCal(){const H=$('calHome');if(!H)return;
   if(!allEv)H.innerHTML='<div class="empty">Henter kalender …</div>';
   else{const now=Date.now(),it=items(allEv).filter(x=>(x.b?+x.b.d:+x.a.d+36e5)>now);
     H.innerHTML=it.length?'<div class="chips">'+it.slice(0,5).map(x=>`<div class="cchip${x.h?' hol':''}"><small>${esc(dayLabel(x.a.d))} · ${esc(tmText(x))}</small><b>${esc(x.t)}</b>${x.l?`<span>${esc(x.l)}</span>`:''}</div>`).join('')+'</div>':'<div class="empty">Ingen kommende aftaler.</div>'}
-  renderMonth()}
+  renderToday();renderMonth()}
+function renderToday(){const T=$('todayList');if(!T)return;const d=new Date();$('todayR').textContent=d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
+  if(calErr){T.innerHTML='<div class="empty">'+esc(calErr)+'</div>';return}if(!allEv){T.innerHTML='<div class="empty">Henter kalender …</div>';return}
+  const k=dkey(d),it=items(allEv).filter(x=>days(x).includes(k));
+  T.innerHTML=it.length?'<div class="tday">'+it.map(x=>`<div class="cev${x.h?' hol':''}"><span class="tm">${esc(tmText(x))}</span><div><b>${esc(x.t)}</b>${x.l?`<span>${esc(x.l)}</span>`:''}</div></div>`).join('')+'</div>':'<div class="empty">Ingen aftaler i dag.</div>'}
 function renderMonth(){const{f,st}=monthRange();const t=f.toLocaleDateString('da-DK',{month:'long',year:'numeric'});$('mTitle').textContent=t[0].toUpperCase()+t.slice(1);
   const list=allEv;const by={};for(const x of items(list||[]))for(const k of days(x))(by[k]=by[k]||[]).push(x);
   const today=dkey(new Date());if(!selDay)selDay=today;
