@@ -221,6 +221,9 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .rbwear{margin:8px 0 12px}.rbwear .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}.rbwear .t span{color:var(--mute)}
 .rbwear .bar{height:8px;border-radius:4px;background:#ffffff10;overflow:hidden}.rbwear .bar i{display:block;height:100%;border-radius:4px}
 .rbtog{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+.hero{align-items:flex-start}.hero p{margin-bottom:0}
+.heroR{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin-left:auto}
+.heroR .chipList{margin-top:0;width:min(520px,80vw)}.heroR .pills{justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -292,8 +295,9 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 
   <section class="view" id="v-home">
     <div class="card hero">
-      <div><h1 id="greet">Hej</h1><p id="heroSum">Henter dit hjem …</p><button type="button" class="chip ok" id="chip" aria-expanded="false" aria-controls="chipList"><svg class="i"><use href="#i-check"/></svg>Forbinder</button><div class="chipList" id="chipList" hidden></div></div>
-      <div class="pills" id="pills"></div>
+      <div><h1 id="greet">Hej</h1><p id="heroSum">Henter dit hjem …</p></div>
+      <div class="heroR"><button type="button" class="chip ok" id="chip" aria-expanded="false" aria-controls="chipList"><svg class="i"><use href="#i-check"/></svg>Forbinder</button><div class="chipList" id="chipList" hidden></div>
+      <div class="pills" id="pills"></div></div>
     </div>
     <div class="card span topstrip">
     <div class="card"><h3><svg class="i"><use href="#i-cloud"/></svg>Vejret<span class="r" id="wxSrc">Yr.no</span></h3>
