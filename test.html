@@ -637,7 +637,7 @@ const wkNum=n=>(Math.round(n*10)/10).toLocaleString('da-DK');
 function hourRows(x){return `<div class="hrs">${x.hrs.map(o=>{const pr=o.pmax>0?(o.pmin===o.pmax?wkNum(o.pmax):wkNum(o.pmin)+'–'+wkNum(o.pmax)):'';
   const lbl=String(o.h).padStart(2,'0')+(o.step>1?'–'+String((o.h+o.step)%24).padStart(2,'0'):'');
   return `<div class="hr"><span class="hh">${lbl}</span><svg viewBox="0 0 64 64" aria-label="${esc(o.sym)}">${wxSvg(o.sym.replace(/_/g,' '),/night/.test(o.sym))}</svg>
-  <span class="ht${o.temp<0?' minus':''}">${Math.round(o.temp)}°</span><span class="hp">${pr}</span>
+  <span class="ht${Math.round(o.temp)<=0?' minus':''}">${Math.round(o.temp)||0}°</span><span class="hp">${pr}</span>
   <span class="hw">${Math.round(o.w)}${o.g!=null?` (${Math.round(o.g)})`:''}<svg viewBox="0 0 24 24" style="transform:rotate(${o.dir||0}deg)" aria-label="vindretning"><path d="M12 3v16M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>`}).join('')}
   <div class="hhead"><span>Tid</span><span></span><span>Temp.</span><span style="text-align:right">Nedbør</span><span style="text-align:right">Vind (stød)</span></div></div>`}
 async function renderWeek(){const el=$('wxWeek');if(!el.innerHTML)el.innerHTML='<div class="empty">Henter 7-dages prognose …</div>';
