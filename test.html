@@ -196,6 +196,12 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 #lights .empty{grid-column:1/-1}
 #lights .ib{border:0;cursor:pointer;font:inherit;transition:transform .12s}#lights .ib:active{transform:scale(.9)}
 #lights .t{min-width:0}#lights .t b,#lights .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx{display:grid;gap:4px;align-items:end;height:150px;margin-top:6px}
+.nx .c{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.nx .b{width:100%;border-radius:5px 5px 2px 2px}.nx .b.cheap{background:var(--ok)}.nx .b.mid{background:var(--amb)}.nx .b.expensive{background:var(--warn)}
+.nx .b.now{outline:2px solid #fff;outline-offset:1px}
+.nx .v{font-size:10px;color:var(--mute);margin-bottom:3px;white-space:nowrap;font-variant-numeric:tabular-nums}.nx .h{font-size:11px;color:var(--mute);margin-top:4px}
+.nxi{font-size:13px;color:var(--mute);margin-top:8px}.nxi b{color:var(--ink,#fff)}
 </style>
 </head>
 <body>
@@ -279,7 +285,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
     <div class="card" id="elCard" hidden><h3><svg class="i"><use href="#i-bolt"/></svg>Elpris<span class="r" id="elR"></span></h3>
       <div class="elrow"><div class="big" id="elBig">–</div><div><div class="elunit">kr./kWh alt inkl. (Energi Fyn)</div><span class="lvl" id="elLvl"></span></div></div>
       <div class="pbar"><i id="elBar"></i><b id="elMark"></b></div><div class="pcap"><span>Billigst i dag</span><span id="elPct"></span><span>Dyrest</span></div>
-      <div class="sub">Prisen i dag</div><div class="fig" style="height:120px"><svg id="elFig" role="img" aria-label="Elpris i dag"></svg></div></div>
+      <div class="sub" id="nxT">De næste timer</div><div class="nx" id="elNext"><div class="empty">Henter time-priser …</div></div><div class="nxi" id="nxInfo"></div><svg id="elFig" style="display:none"></svg></div>
     <div class="card" id="todayCard"><h3><svg class="i"><use href="#i-cal"/></svg>I dag<span class="r" id="todayR"></span></h3><div id="todayList"><div class="empty">Henter kalender …</div></div></div>
     </div>
     <div class="card"><h3><svg class="i"><use href="#i-bulb"/></svg>Lys<span class="r" id="litN"></span></h3>
@@ -660,7 +666,7 @@ let ELLOG=null;const LVL={cheap:'Billig',mid:'Middel',expensive:'Dyr'};
 function renderEl(){const d=elDev(),c=$('elCard');if(!d){c.hidden=true;return}c.hidden=false;const s=d.state,cp=((pData[ymd(new Date())]||[]).find(x=>x.h===new Date().getHours())||{}).p,p=cp!=null?cp:s['measure_monetary.price'];
   $('elBig').textContent=p!=null?n1x(p):'–';const l=$('elLvl');l.className='lvl '+(s.elpriser_level||'');l.textContent=LVL[s.elpriser_level]||'';
   const pc=s.elpriser_percentile;$('elMark').style.left=(pc!=null?pc:50)+'%';$('elPct').textContent=pc!=null?'Dyrere end '+Math.round(pc)+' % af dagens kvarterer':'';
-  $('elR').textContent=esc(d.name);ELLOG='homey:device:'+d.id+':measure_monetary.price';watchLog(ELLOG);drawEl()}
+  $('elR').textContent=esc(d.name);renderElNext()}
 const n1x=v=>Number(v).toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2});
 function drawEl(){const svg=$('elFig');if(!svg)return;const e=(ELLOG&&ins[ELLOG])||[];
   if(e.length<3){const W=svg.clientWidth,H=svg.clientHeight;svg.innerHTML=W?`<text x="${W/2}" y="${H/2}" fill="#97a1ab" text-anchor="middle" font-size="13">Kurven fyldes ud i løbet af dagen</text>`:'';return}
@@ -680,6 +686,15 @@ async function loadPrices(force){const now=Date.now();for(const off of[0,1]){con
       const arr=(j.prices||[]).map(x=>({h:x.hour,p:x.price+tarif(x.hour)}));pData[k]=arr;try{localStorage.setItem('pr2_'+k,JSON.stringify(arr))}catch(e){}}
     catch(e){try{const c=localStorage.getItem('pr2_'+k);if(c)pData[k]=JSON.parse(c)}catch(_){}}}
   if(view==='power')renderPower();renderEl()}
+// Hjem: de næste op til 12 timer som søjler (pris inkl. tarif + tillæg). Farve efter dagens tredjedele.
+function renderElNext(){const el=$('elNext');if(!el)return;const now=new Date(),h0=now.getHours(),t=ymd(now),tm=ymd(new Date(now.getTime()+864e5));
+  const today=pData[t]||[],tom=pData[tm]||[],all=[...today.filter(x=>x.h>=h0).map(x=>({...x,d:t,ref:today})),...tom.map(x=>({...x,d:tm,ref:tom}))].slice(0,12);
+  if(!all.length){el.innerHTML='<div class="empty">Kunne ikke hente time-priser lige nu.</div>';$('nxInfo').textContent='';return}
+  const mx=Math.max(...all.map(x=>x.p)),mn=Math.min(...all.map(x=>x.p)),base=Math.max(0,mn-0.4*(mx-mn||1));
+  $('nxT').textContent='De næste '+all.length+' timer';
+  el.style.gridTemplateColumns=`repeat(${all.length},minmax(0,1fr))`;
+  el.innerHTML=all.map((x,i)=>`<div class="c"><span class="v">${n1x(x.p)}</span><div class="b ${lvl(x.p,x.ref)}${i===0?' now':''}" style="height:${Math.max(8,(x.p-base)/(mx-base)*100)}%"></div><span class="h">${i===0?'Nu':String(x.h).padStart(2,'0')}</span></div>`).join('');
+  const best=all.reduce((a,b)=>b.p<a.p?b:a);$('nxInfo').innerHTML=best===all[0]?'Det er billigst <b>lige nu</b> de næste timer':`Billigst kl. <b>${String(best.h).padStart(2,'0')}</b>${best.d!==t?(best.h<6?' i nat':' i morgen'):''} · ${n1x(best.p)} kr.`}
 function lvl(p,arr){const v=arr.map(x=>x.p).sort((a,b)=>a-b),lo=v[Math.floor(v.length/3)],hi=v[Math.floor(2*v.length/3)];return p<=lo?'cheap':p>=hi?'expensive':'mid'}
 // Justér til samme niveau som Elpriser.dk-enheden i Homey (dækker fx leverandørtillæg)
 function offset(arr){const d=elDev();if(!d||pDay!==0)return 0;const h=new Date().getHours(),c=arr.find(x=>x.h===h),real=d.state['measure_monetary.price'];
