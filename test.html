@@ -414,7 +414,6 @@ function renderSec(){const rows=[];let alert=0;
   const door=vars.find(v=>/dør/i.test(v.name)&&v.type==='boolean');
   if(door){rows.push([door.name.replace(/åben/i,'').trim()||'Dør',door.value?'<span class="w">Åben</span>':'Lukket']);if(door.value)alert++}
   // Kameraer vises ikke her – kun sensorer og dørkontakter.
-  for(const d of devices.filter(d=>d.type==='doorbell'))rows.push([d.name+' (ringeklokke)','Batteri '+esc(st(d).measure_battery)+'%']);
   for(const d of devices.filter(d=>d.state&&'alarm_presence' in d.state))rows.push([d.name+' · '+room(d),st(d).alarm_presence?'Tilstede':'Ingen']);
   $('secR').textContent=alert?alert+' kræver opmærksomhed':'Roligt';
   $('sec').innerHTML=`<div class="okbox${alert?' w':''}">${ic(alert?'warn':'check')}${alert?'Tjek punkterne herunder':'Døren er lukket, og kameraerne ser ingen bevægelse'}</div>`+rows.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${b}</span></div>`).join('')}
