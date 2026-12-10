@@ -203,6 +203,24 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .nx .v{font-size:10px;color:var(--mute);margin-bottom:3px;white-space:nowrap;font-variant-numeric:tabular-nums}.nx .h{font-size:11px;color:var(--mute);margin-top:4px}
 .nxi{font-size:13px;color:var(--mute);margin-top:8px}.nxi b{color:var(--ink,#fff)}
 .upT{margin-top:14px}.tday.up .tm{display:flex;flex-direction:column;line-height:1.25}.tday.up .tm small{font-size:12px;color:var(--mute)}
+.rbgrid{columns:2 420px;column-gap:16px}.rbgrid>.card{break-inside:avoid;margin-bottom:16px}
+.rbhead{display:flex;align-items:center;gap:16px}.rbhead .ico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#ffffff10;flex:none}
+.rbhead .ico svg{width:34px;height:34px}.rbhead.run .ico{background:var(--amb);color:var(--onink);animation:rbspin 3s linear infinite}
+@keyframes rbspin{to{transform:rotate(360deg)}}
+.rbhead b{font-size:24px;display:block}.rbhead span{color:var(--mute)}
+.rbbat{margin-left:auto;text-align:right}.rbbat b{font-size:28px}
+.rbacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:14px}
+.rbacts .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
+.rbacts .btn.main{grid-column:1/-1;min-height:60px;font-size:17px;font-weight:700}
+.rbalert{margin-top:12px;padding:10px 12px;border-radius:12px;background:#ff8a6b1f;color:var(--warn);font-weight:600}
+.rbrooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+
+.rbset{margin-bottom:12px}.rbset small{display:block;color:var(--mute);font-size:12px;margin-bottom:6px}.rbset .seg{margin:0}
+.rbset .seg{flex-wrap:wrap;overflow:visible}.rbset .seg button{flex:1 1 auto;font-size:14px;padding:0 12px}
+.rbrow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.rbrow:last-child{border:0}.rbrow span{color:var(--mute)}
+.rbwear{margin:8px 0 12px}.rbwear .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}.rbwear .t span{color:var(--mute)}
+.rbwear .bar{height:8px;border-radius:4px;background:#ffffff10;overflow:hidden}.rbwear .bar i{display:block;height:100%;border-radius:4px}
+.rbtog{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
 </style>
 </head>
 <body>
@@ -265,7 +283,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
       <button class="tab" data-v="climate"><svg class="i"><use href="#i-temp"/></svg>Indeklima</button>
       <button class="tab" data-v="cal"><svg class="i"><use href="#i-cal"/></svg>Kalender</button>
       <button class="tab" data-v="power"><svg class="i"><use href="#i-plug"/></svg>Elpris</button>
-      <button class="tab" data-v="flows"><svg class="i"><use href="#i-flow"/></svg>Flows</button>
+      <button class="tab" data-v="robot"><svg class="i"><use href="#i-robot"/></svg>Roborock</button>
       <button class="tab" data-v="bat"><svg class="i"><use href="#i-bat"/></svg>Batterier</button>
     </nav>
 
@@ -317,6 +335,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
   </section>
   <section class="view" id="v-flows" hidden><div class="card"><h3><svg class="i"><use href="#i-flow"/></svg>Flows<span class="r">Tryk to gange for at starte</span></h3>
       <div class="flows" id="flows"></div><button class="btn" id="morefl" style="margin-top:12px" hidden></button></div></section>
+  <section class="view" id="v-robot" hidden><div class="rbgrid" id="robot"><div class="card"><div class="empty">Henter Roborock …</div></div></div></section>
   <section class="view" id="v-bat" hidden><div class="card"><h3><svg class="i"><use href="#i-bat"/></svg>Batterier<span class="r">Lavest først</span></h3><div id="bats"></div></div></section>
 </main>
 </div>
@@ -369,7 +388,7 @@ const roomNames=()=>{const s=new Set(devices.filter(d=>(isSw(d)||isSp(d)||temp(d
   return [...s].sort((a,b)=>{const ia=ORDER.indexOf(a),ib=ORDER.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'da')})};
 
 // ---------- render ----------
-function renderAll(){renderEl();renderCal();renderSide();renderHome();renderRooms();renderClimate();renderBats();renderFlows();renderWx();renderCams()}
+function renderAll(){renderEl();renderCal();renderSide();renderHome();renderRooms();renderClimate();renderBats();renderRobot();renderWx();renderCams()}
 
 function renderSide(){
   $('rooms').innerHTML=roomNames().map(n=>{const ds=devices.filter(d=>room(d)===n),on=ds.filter(d=>isSw(d)&&st(d).onoff).length,t=ds.find(temp)||ds.find(d=>d.state&&'weather_description' in d.state);
@@ -602,7 +621,7 @@ async function loadLog(id){try{ins[id]=(await fetchLog(id)).sort((a,b)=>new Date
 // ---------- hentning ----------
 let zones={},busy=false;
 const zpath=id=>{const n=[];let z=zones[id],g=0;while(z&&g++<12){n.unshift(z.name);z=zones[z.parent]}return n.join(' > ')};
-const conv=o=>Object.values(o||{}).map(d=>{const state={};for(const[k,c]of Object.entries(d.capabilitiesObj||{}))state[k]=c&&c.value;return{id:d.id,name:d.name,type:d.class,zoneId:d.zone,zone:zpath(d.zone),state,available:d.available,umsg:d.unavailableMessage||''}});
+const conv=o=>Object.values(o||{}).map(d=>{const state={};for(const[k,c]of Object.entries(d.capabilitiesObj||{}))state[k]=c&&c.value;return{id:d.id,name:d.name,type:d.class,zoneId:d.zone,zone:zpath(d.zone),state,co:d.capabilitiesObj||{},available:d.available,umsg:d.unavailableMessage||''}});
 let lastDev=0;
 async function pollDevices(){if(busy)return;if(viaCloud&&Date.now()-lastDev<15000)return;lastDev=Date.now();busy=true;try{if(!Object.keys(zones).length)zones=await api('GET','zones/zone');devices=conv(await api('GET','devices/device')).filter(d=>d.available!==false); // enheder der ikke svarer skjules helt
     for(const k in pending)if(pending[k].until<Date.now())delete pending[k];failN=0;note('');$('dot').className='dot';lastData=Date.now();
@@ -612,7 +631,7 @@ async function pollVars(){try{vars=Object.values(await api('GET','logic/variable
 async function pollFlows(){try{const a=Object.values(await api('GET','flow/flow')).map(f=>({...f,type:'standard'})),b=Object.values(await api('GET','flow/advancedflow')).map(f=>({...f,type:'advanced'}));
     flows=a.concat(b).filter(f=>f.enabled!==false).sort((x,y)=>x.name.localeCompare(y.name,'da'));renderFlows()}catch(e){}}
 let timers=[];
-function start(){timers.forEach(clearInterval);timers=[];mcp=true;zones={};note('Forbinder til Homey …');pollDevices();pollVars();pollFlows();renderWx();
+function start(){timers.forEach(clearInterval);timers=[];mcp=true;zones={};note('Forbinder til Homey …');pollDevices();pollVars();renderWx();
   timers.push(setInterval(()=>{if(document.visibilityState!=='hidden')pollDevices()},5000));
   timers.push(setInterval(()=>{if(document.visibilityState!=='hidden')pollVars()},60000));
   timers.push(setInterval(pollFlows,600000));loadPrices();timers.push(setInterval(()=>loadPrices(),600000));
@@ -661,6 +680,54 @@ $('wxWeek').addEventListener('click',e=>{const b=e.target.closest('[data-day]');
 // Ugen vises altid under det aktuelle vejr; opdateres hver halve time (data caches 1 time).
 setTimeout(()=>{renderWeek();setInterval(renderWeek,30*60e3)},0);
 
+// ---------- Roborock ----------
+const RB_WEAR=[['consumable_main_brush_hours_left','Hovedbørste',300],['consumable_side_brush_hours_left','Sidebørste',200],['consumable_filter_hours_left','Filter',150],['consumable_sensor_hours_left','Sensorer (rengøring)',30]];
+const RB_ALARM={alarm_problem:'Robotten har et problem',alarm_stuck:'Robotten sidder fast',alarm_battery:'Lavt batteri',alarm_bin_full:'Støvbeholderen er fuld',alarm_tank_empty:'Rentvandstanken er tom',alarm_tank_full:'Snavsevandstanken er fuld',alarm_water_box_empty:'Vandtanken er tom'};
+const rbDev=()=>devices.find(d=>d.type==='vacuumcleaner');
+const rbEnum=(d,cap)=>((d.co[cap]||{}).values||[]);
+const rbTitle=(d,cap,v)=>(rbEnum(d,cap).find(x=>x.id===v)||{}).title||v||'–';
+const hrs=v=>v==null?'–':v<1?Math.round(v*60)+' min':v<48?(Math.round(v*10)/10).toLocaleString('da-DK')+' t':Math.round(v/24)+' dage';
+const cap1=t=>{t=String(t||'');return t?t[0].toUpperCase()+t.slice(1):t};
+function renderRobot(){const el=$('robot');if(!el)return;const d=rbDev();
+  if(!d){el.innerHTML='<div class="card"><div class="empty">Ingen Roborock fundet i Homey.</div></div>';return}
+  const s=st(d),run=!!s.is_cleaning,paused=!run&&s.pause_clean,docked=!!s.dock;
+  const status=run?'Gør rent':paused?'På pause':docked?(s.battery_charging_state==='charging'?'I dock · oplader':'I dock'):'Holder stille';
+  const alarms=Object.entries(RB_ALARM).filter(([k])=>s[k]).map(([,t])=>t);
+  const seg=(cap,label)=>{const vals=rbEnum(d,cap);if(!vals.length)return'';return `<div class="rbset"><small>${esc(label)}</small><div class="seg">${vals.map(v=>`<button type="button" data-rb="${cap}" data-val="${esc(v.id)}" class="${s[cap]===v.id?'sel':''}">${esc(cap1(v.title))}</button>`).join('')}</div></div>`};
+  const actBtn=(cap,label,icon,cls='')=>`<button type="button" class="btn ${cls}" data-rbact="${cap}">${icon?ic(icon):''}${esc(label)}</button>`;
+  el.innerHTML=`
+  <div class="card" data-id="${esc(d.id)}"><h3><svg class="i"><use href="#i-robot"/></svg>${esc(d.name)}<span class="r">${esc(cap1(rbTitle(d,'clean_mode',s.clean_mode)))}</span></h3>
+    <div class="rbhead${run?' run':''}"><div class="ico">${ic('robot')}</div><div><b>${esc(status)}</b><span>${s.clean_last!=null?'Sidst gjort rent for '+hrs(s.clean_last)+' siden':''}</span></div>
+      <div class="rbbat"><b>${Math.round(s.measure_battery??0)}%</b><span style="display:block">${esc(rbTitle(d,'battery_charging_state',s.battery_charging_state))}</span></div></div>
+    ${alarms.map(a=>`<div class="rbalert">⚠ ${esc(a)}</div>`).join('')}
+    <div class="rbacts">
+      ${run?actBtn('pause_clean','Pause','', 'main sel'):actBtn('clean_full',paused?'Fortsæt rengøring':'Rengør hele huset','','main sel')}
+      ${actBtn('cancel_and_dock','Send hjem')}${actBtn('locate','Find robot')}${actBtn('spot_clean','Punktrengøring')}
+      ${actBtn('empty_dustbin','Tøm støvbeholder')}${actBtn('wash_mop','Vask moppe')}${actBtn('mop_dry',s.mop_dry?'Stop tørring':'Tør moppe')}
+    </div></div>
+  <div class="card" data-id="${esc(d.id)}"><h3><svg class="i"><use href="#i-home"/></svg>Rengør et rum<span class="r">Tryk to gange for at starte</span></h3>
+    <div class="rbrooms">${rbEnum(d,'clean_room_pick').map(v=>`<button type="button" class="btn" data-rb="clean_room_pick" data-val="${esc(v.id)}" data-confirm="1">${esc(cap1(v.title))}</button>`).join('')||'<div class="empty">Ingen rum fundet.</div>'}</div>
+    <button type="button" class="btn" data-rbact="button.refresh_rooms" style="margin-top:10px;width:100%">Opdater rum fra robotten</button></div>
+  <div class="card" data-id="${esc(d.id)}"><h3><svg class="i"><use href="#i-gear"/></svg>Indstillinger</h3>
+    ${seg('clean_mode','Rengøringstilstand')}${seg('suction_power','Sugestyrke')}${seg('scrub_intensity','Moppeintensitet')}${seg('mop_route','Mopperute')}${seg('dust_collection_frequency','Automatisk tømning')}
+    <div class="rbtog"><span>Kollisionsundgåelse</span><button class="sw" role="switch" aria-checked="${!!s.collision_avoidance}" data-rbtog="collision_avoidance" aria-label="Kollisionsundgåelse"></button></div></div>
+  <div class="card"><h3><svg class="i"><use href="#i-cal"/></svg>Seneste rengøring</h3>
+    <div class="rbrow">Tid<span>${hrs(s.clean_time)}</span></div><div class="rbrow">Areal<span>${s.clean_area!=null?(Math.round(s.clean_area*10)/10).toLocaleString('da-DK')+' m²':'–'}</span></div>
+    <div class="rbrow">For<span>${hrs(s.clean_last)} siden</span></div>
+    <div class="rbrow">Vandtank<span>${s.water_box_attached?'Monteret':'Ikke monteret'}</span></div><div class="rbrow">Moppe<span>${s.mop_attached?'Monteret':'Ikke monteret'}${s.mop_dry_status?' · tørrer':''}</span></div></div>
+  <div class="card"><h3><svg class="i"><use href="#i-bat"/></svg>Vedligeholdelse<span class="r">Timer tilbage</span></h3>
+    ${RB_WEAR.map(([cap,t,max])=>{const v=s[cap];if(v==null)return'';const pc=Math.max(0,Math.min(100,v/max*100)),c=pc<15?'var(--warn)':pc<35?'var(--amb)':'var(--ok)';
+      return `<div class="rbwear"><div class="t">${esc(t)}<span>${Math.round(v)} t</span></div><div class="bar"><i style="width:${pc}%;background:${c}"></i></div></div>`}).join('')}</div>`}
+let rbArm={};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rb],[data-rbact],[data-rbtog]');if(!b||!b.closest('#robot')||!mcp)return;const d=rbDev();if(!d)return;
+  if(b.dataset.rbtog){setCap(d.id,{[b.dataset.rbtog]:!st(d)[b.dataset.rbtog]});return}
+  if(b.dataset.rbact){const cap=b.dataset.rbact,v=cap==='mop_dry'?!st(d).mop_dry:true;
+    if(['clean_full','cancel_and_dock','pause_clean','mop_dry'].includes(cap))setCap(d.id,{[cap]:v});else setCap(d.id,{[cap]:v},false);
+    b.textContent='Sendt ✓';setTimeout(renderRobot,1500);return}
+  if(b.dataset.confirm){const k=b.dataset.val;if(rbArm[k]&&Date.now()-rbArm[k]<4000){rbArm={};setCap(d.id,{clean_room_pick:k},false);b.textContent='Starter …';setTimeout(renderRobot,2000)}
+    else{rbArm={[k]:Date.now()};b.textContent='Tryk igen for at starte';setTimeout(()=>{if(rbArm[k])renderRobot()},4000)}return}
+  setCap(d.id,{[b.dataset.rb]:b.dataset.val})});
+
 // ---------- Elpris (Elpriser.dk) ----------
 const elDev=()=>devices.find(d=>d.state&&'measure_monetary.price' in d.state);
 let ELLOG=null;const LVL={cheap:'Billig',mid:'Middel',expensive:'Dyr'};
@@ -684,8 +751,9 @@ const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 async function loadPrices(force){const now=Date.now();for(const off of[0,1]){const d=new Date();d.setDate(d.getDate()+off);const k=ymd(d);
     if(!force&&pData[k]&&(off===0||pData[k].length))continue;if(!force&&pFetched[k]&&now-pFetched[k]<(off?20*60000:3600000))continue;pFetched[k]=now;
     try{const r=await fetch('https://elpriser.org/api/prices?area=DK1&mode=inkl_alt&date='+k);if(!r.ok)throw 0;const j=await r.json();
-      const arr=(j.prices||[]).map(x=>({h:x.hour,p:x.price+tarif(x.hour)}));pData[k]=arr;try{localStorage.setItem('pr2_'+k,JSON.stringify(arr))}catch(e){}}
-    catch(e){try{const c=localStorage.getItem('pr2_'+k);if(c)pData[k]=JSON.parse(c)}catch(_){}}}
+      const raw=(j.prices||[]).filter(x=>typeof x.price==='number'&&x.price!==0);if(raw.length<23){pData[k]=[];continue}
+      const arr=raw.map(x=>({h:x.hour,p:x.price+tarif(x.hour)}));pData[k]=arr;try{localStorage.setItem('pr3_'+k,JSON.stringify(arr))}catch(e){}}
+    catch(e){try{const c=localStorage.getItem('pr3_'+k);if(c)pData[k]=JSON.parse(c)}catch(_){}}}
   if(view==='power')renderPower();renderEl()}
 // Hjem: de næste op til 12 timer som søjler (pris inkl. tarif + tillæg). Farve efter dagens tredjedele.
 function renderElNext(){const el=$('elNext');if(!el)return;const now=new Date(),h0=now.getHours(),t=ymd(now),tm=ymd(new Date(now.getTime()+864e5));
