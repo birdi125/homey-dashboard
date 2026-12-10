@@ -416,6 +416,10 @@ function renderHome(){
   for(const [rx,label] of [[/opvask/i,'Opvaskemaskine'],[/^(?!.*opvask).*vaskemaskine/i,'Vaskemaskine']]){
     const d=devices.find(x=>rx.test(x.name));if(!d)continue;const s=st(d),pr=parseInt(s['bshc_string.progress'],10),r=rem(s['bshc_string.remaining_time']);
     if(r&&pr>0&&pr<100)pills.push([label,r+' tilbage'])}
+  // Roborock kun mens den gør rent (eller holder pause midt i en rengøring)
+  {const rb=devices.find(x=>x.type==='vacuumcleaner');if(rb){const s=st(rb);
+    if(s.is_cleaning||(s.pause_clean&&!s.dock)){const room=s.clean_room_pick?((rb.co?.clean_room_pick?.values||[]).find(v=>v.id===s.clean_room_pick)||{}).title:'';
+      pills.push(['Roborock',(s.is_cleaning?'Gør rent':'På pause')+(room?' · '+room[0].toUpperCase()+room.slice(1):'')+' · '+Math.round(s.measure_battery||0)+'%'])}}}
   
   $('pills').innerHTML=pills.map(([a,b])=>`<div class="pill"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
   // lights
