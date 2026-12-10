@@ -377,10 +377,11 @@ function renderHome(){
   $('pills').innerHTML=pills.map(([a,b])=>`<div class="pill"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
   // lights
   $('litN').textContent=on.length+' tændt';
-  const sorted=L.slice().sort((a,b)=>(st(b).onoff-st(a).onoff)||ORDER.indexOf(room(a))-ORDER.indexOf(room(b))||a.name.localeCompare(b.name,'da'));
-  $('lights').innerHTML=sorted.map(d=>{const s=st(d),o=!!s.onoff,dim=s.dim!=null&&'dim' in s;
-    return `<div class="lr${o?' on':''}" data-id="${esc(d.id)}"><span class="ib">${ic('bulb')}</span><div class="t"><b>${esc(d.name)}</b><span>${esc(room(d))}${o&&dim?' · '+Math.round(s.dim*100)+'%':''}</span></div>
-    <button class="sw" role="switch" aria-checked="${o}" aria-label="${esc(d.name)}" data-act="toggle"></button></div>`}).join('')||'<div class="empty">Ingen lys fundet.</div>';
+  // Forsiden viser kun hvilke lys der er tændt (ingen kontakter). Styring sker under Rum.
+  const lit=on.slice().sort((a,b)=>ORDER.indexOf(room(a))-ORDER.indexOf(room(b))||a.name.localeCompare(b.name,'da'));
+  $('lights').innerHTML=lit.map(d=>{const s=st(d),dim=s.dim!=null&&'dim' in s;
+    return `<div class="lr on"><span class="ib">${ic('bulb')}</span><div class="t"><b>${esc(d.name)}</b><span>${esc(room(d))}${dim?' · '+Math.round(s.dim*100)+'%':''}</span></div></div>`}).join('')||'<div class="empty">Alt lys er slukket.</div>';
+  $('alloff').hidden=!lit.length;
   renderSonos();renderSec();renderAppl()}
 
 function renderSonos(){const sp=devices.filter(isSp);if(!sp.length){$('sonos').innerHTML='<div class="empty">Ingen højttalere.</div>';return}
