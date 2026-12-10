@@ -192,6 +192,10 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .hhead{order:-1;font-size:11px;color:#97a1ab;border-bottom:1px solid rgba(255,255,255,.1);position:sticky;top:0;background:var(--card,#1c2026)}
 .hr svg{width:22px;height:22px}.hh{color:#97a1ab}.ht{color:#ff8a7a;font-weight:600}.ht.minus{color:#7cc0ff}.hp{color:#5aa7e6;text-align:right}
 .hw{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end}.hw svg{width:16px;height:16px}
+#lights{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:none}
+#lights .empty{grid-column:1/-1}
+#lights .ib{border:0;cursor:pointer;font:inherit;transition:transform .12s}#lights .ib:active{transform:scale(.9)}
+#lights .t{min-width:0}#lights .t b,#lights .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -393,7 +397,7 @@ function renderHome(){
   // Forsiden viser kun hvilke lys der er tændt (ingen kontakter). Styring sker under Rum.
   const lit=on.slice().sort((a,b)=>ORDER.indexOf(room(a))-ORDER.indexOf(room(b))||a.name.localeCompare(b.name,'da'));
   $('lights').innerHTML=lit.map(d=>{const s=st(d),dim=s.dim!=null&&'dim' in s;
-    return `<div class="lr on"><span class="ib">${ic('bulb')}</span><div class="t"><b>${esc(d.name)}</b><span>${esc(room(d))}${dim?' · '+Math.round(s.dim*100)+'%':''}</span></div></div>`}).join('')||'<div class="empty">Alt lys er slukket.</div>';
+    return `<div class="lr on" data-id="${esc(d.id)}"><button type="button" class="ib" data-act="off" aria-label="Sluk ${esc(d.name)}" title="Tryk for at slukke">${ic('bulb')}</button><div class="t"><b>${esc(d.name)}</b><span>${esc(room(d))}${dim?' · '+Math.round(s.dim*100)+'%':''}</span></div></div>`}).join('')||'<div class="empty">Alt lys er slukket.</div>';
   $('alloff').hidden=!lit.length;
   renderSonos();renderSec();renderAppl()}
 
@@ -548,7 +552,7 @@ document.addEventListener('click',e=>{
   const sp=e.target.closest('[data-sp]');if(sp){spSel=sp.dataset.sp;LS.set('sp',spSel);renderSonos();return}
   const b=e.target.closest('[data-act]');if(!b||!mcp||b.tagName==='INPUT')return;
   const host=b.closest('[data-id]');if(!host)return;const id=host.dataset.id,d=devices.find(x=>x.id===id);if(!d)return;const s=st(d);
-  ({toggle:()=>setCap(id,{onoff:!s.onoff}),play:()=>setCap(id,{speaker_playing:!s.speaker_playing}),
+  ({toggle:()=>setCap(id,{onoff:!s.onoff}),off:()=>setCap(id,{onoff:false}),play:()=>setCap(id,{speaker_playing:!s.speaker_playing}),
     next:()=>setCap(id,{speaker_next:true},false),prev:()=>setCap(id,{speaker_prev:true},false),ungroup:()=>setCap(id,{sonos_ungroup:true},false)}[b.dataset.act]||(()=>{}))()});
 document.addEventListener('input',e=>{const r=e.target;if(r.type==='range'){r.style.setProperty('--p',r.value+'%');const lab=r.parentElement.querySelector('span[style*="width:40px"]');if(lab)lab.textContent=r.value+'%'}});
 document.addEventListener('change',e=>{const r=e.target;if(r.type!=='range'||!mcp)return;const h=r.closest('[data-id]');if(!h)return;const id=h.dataset.id,v=r.value/100;
