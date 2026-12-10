@@ -465,14 +465,11 @@ function rem(t){if(!t||t==='0:00')return null;const[h,m]=String(t).split(':').ma
   const mins=h;return mins>=60?Math.floor(mins/60)+' t '+(mins%60)+' min':mins+' min'}
 
 function renderAppl(){const rows=[];
+  // Roborock har sin egen fane og vises ikke her.
   for(const d of devices){const s=st(d);
-    if('bshc_string.remaining_time' in s){const r=rem(s['bshc_string.remaining_time']),p=s['bshc_string.progress'];
-      rows.push([d.name,r?(p&&p!=='0%'?esc(p)+' · ':'')+esc(r)+' tilbage':(s.onoff?'Tændt, ikke startet':'Slukket')])}
-    else if(d.type==='vacuumcleaner')rows.push([d.name,(s.alarm_stuck?'<span class="w">Sidder fast</span> · ':'')+(s.is_cleaning?'Gør rent':'I dock')+' · '+esc(s.measure_battery)+'%'+(s.alarm_bin_full?' · <span class="w">Tøm beholder</span>':'')]);
+    if('bshc_string.remaining_time' in s){const r=rem(s['bshc_string.remaining_time']),pr=parseInt(s['bshc_string.progress'],10);
+      rows.push([d.name,r&&pr>0&&pr<100?esc(pr+'%')+' · '+esc(r)+' tilbage':pr>=100?'Færdig':(s.onoff?'Tændt, ikke startet':'Slukket')])}
     else if(d.type==='settopbox')rows.push([d.name,s.onoff?'Tændt'+(s.now_playing_app?' · '+esc(s.now_playing_app):''):'Slukket'])}
-  const r=devices.find(d=>d.type==='vacuumcleaner');
-  if(r){const s=st(r),c=[['Hovedbørste',s.consumable_main_brush_hours_left],['Sidebørste',s.consumable_side_brush_hours_left],['Filter',s.consumable_filter_hours_left],['Sensorer',s.consumable_sensor_hours_left]].filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1])[0];
-    if(c)rows.push(['Roborock: '+c[0].toLowerCase(),(c[1]<24?'<span class="w">':'<span>')+esc(Math.round(c[1]))+' t tilbage</span>'])}
   $('appl').innerHTML=rows.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${b}</span></div>`).join('')||'<div class="empty">Ingen apparater.</div>'}
 
 function renderRooms(){const names=roomSel?[roomSel]:roomNames();
