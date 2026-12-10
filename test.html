@@ -369,10 +369,11 @@ function renderHome(){
   else if(low.length){c.className='chip';c.innerHTML=ic('bat')+esc(low.length+(low.length===1?' batteri er lavt':' batterier er lave'))+car;cl.innerHTML=low.map(d=>row(d,Math.round(d.state.measure_battery)+' %')).join('')}
   else{c.className='chip ok';c.innerHTML=ic('check')+'Alt kører normalt';cl.innerHTML='';chipOpen=false}
   cl.hidden=!chipOpen;c.setAttribute('aria-expanded',chipOpen)
-  const dish=devices.find(d=>/opvask/i.test(d.name)),robot=devices.find(d=>d.type==='vacuumcleaner');
+  // Kun vaskemaskine og opvaskemaskine, og kun mens et program kører (fremskridt mellem 1 og 99 %): resttid.
   const pills=[];
-  if(dish){const r=rem(st(dish)['bshc_string.remaining_time']);pills.push(['Opvaskemaskine',r?r:'Klar'])}
-  if(robot){const s=st(robot);pills.push(['Roborock',(s.is_cleaning?'Gør rent':'I dock')+' · '+s.measure_battery+'%'])}
+  for(const [rx,label] of [[/opvask/i,'Opvaskemaskine'],[/^(?!.*opvask).*vaskemaskine/i,'Vaskemaskine']]){
+    const d=devices.find(x=>rx.test(x.name));if(!d)continue;const s=st(d),pr=parseInt(s['bshc_string.progress'],10),r=rem(s['bshc_string.remaining_time']);
+    if(r&&pr>0&&pr<100)pills.push([label,r+' tilbage'])}
   
   $('pills').innerHTML=pills.map(([a,b])=>`<div class="pill"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
   // lights
