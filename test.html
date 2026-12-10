@@ -218,8 +218,9 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 </svg>
 <div class="setup" id="setup" hidden><form class="card" id="setupForm">
   <h3>Forbind til din Homey</h3>
-  <p class="hint">Siden taler direkte med din Homey på hjemmenetværket. Oplysningerne gemmes kun i denne browser.</p>
+  <p class="hint">Siden taler direkte med din Homey på hjemmenetværket. Er du ude, prøver den adressen udefra. Oplysningerne gemmes kun i denne browser.</p>
   <label>Homey-adresse<input id="fAddr" type="url" placeholder="https://192-168-1-111.homey.homeylocal.com" autocomplete="off"></label>
+  <label>Adresse udefra (Homey Cloud, valgfri)<input id="fCloud" type="url" placeholder="https://…homeypro.net" autocomplete="off"></label>
   <label>API-nøgle<input id="fKey" type="password" placeholder="Indsæt API-nøgle fra my.homey.app" autocomplete="off"></label>
   <div id="fMsg" class="hint"></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sel" type="submit">Test og gem</button><button class="btn" type="button" id="fCancel">Luk</button></div>
@@ -317,8 +318,13 @@ tick();setInterval(tick,15000);
 
 // ---------- Homey lokalt Web API ----------
 const DENY=[];
-const CFG={get addr(){return (LS.get('homeyAddr')||'').trim().replace(/\/+$/,'')},get key(){return (LS.get('homeyKey')||'').trim()}};
-async function api(method,path,body,base,key){const r=await fetch((base||CFG.addr)+'/api/manager/'+path,{method,headers:Object.assign({'Authorization':'Bearer '+(key||CFG.key)},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+const CLOUD_DEF='https://6a0c121f93fecf6c1fb0a5d6.connect.athom-prod-euwest1-001.homeypro.net';
+let viaCloud=false;
+const CFG={get local(){return (LS.get('homeyAddr')||'').trim().replace(/\/+$/,'')},get cloud(){const v=LS.get('homeyCloud');return (v==null?CLOUD_DEF:v).trim().replace(/\/+$/,'')},get addr(){return viaCloud&&this.cloud?this.cloud:this.local},get key(){return (LS.get('homeyKey')||'').trim()}};
+async function api(method,path,body,base,key){
+  if(!base&&CFG.cloud){try{return await api1(method,path,body,CFG.addr,key)}catch(e){if(e.status)throw e;viaCloud=!viaCloud;const r=await api1(method,path,body,CFG.addr,key);return r}}
+  return api1(method,path,body,base,key)}
+async function api1(method,path,body,base,key){const r=await fetch((base||CFG.addr)+'/api/manager/'+path,{method,headers:Object.assign({'Authorization':'Bearer '+(key||CFG.key)},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
   if(!r.ok){let t='';try{t=await r.text()}catch(e){}const err=new Error(t||('HTTP '+r.status));err.status=r.status;throw err}
   const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}
 function note(html,btn){const n=$('note');if(!html){n.hidden=true;n.innerHTML='';return}
@@ -573,9 +579,10 @@ async function loadLog(id){try{ins[id]=(await fetchLog(id)).sort((a,b)=>new Date
 let zones={},busy=false;
 const zpath=id=>{const n=[];let z=zones[id],g=0;while(z&&g++<12){n.unshift(z.name);z=zones[z.parent]}return n.join(' > ')};
 const conv=o=>Object.values(o||{}).map(d=>{const state={};for(const[k,c]of Object.entries(d.capabilitiesObj||{}))state[k]=c&&c.value;return{id:d.id,name:d.name,type:d.class,zoneId:d.zone,zone:zpath(d.zone),state,available:d.available,umsg:d.unavailableMessage||''}});
-async function pollDevices(){if(busy)return;busy=true;try{if(!Object.keys(zones).length)zones=await api('GET','zones/zone');devices=conv(await api('GET','devices/device')).filter(d=>d.available!==false); // enheder der ikke svarer skjules helt
+let lastDev=0;
+async function pollDevices(){if(busy)return;if(viaCloud&&Date.now()-lastDev<15000)return;lastDev=Date.now();busy=true;try{if(!Object.keys(zones).length)zones=await api('GET','zones/zone');devices=conv(await api('GET','devices/device')).filter(d=>d.available!==false); // enheder der ikke svarer skjules helt
     for(const k in pending)if(pending[k].until<Date.now())delete pending[k];failN=0;note('');$('dot').className='dot';lastData=Date.now();
-    $('fresh').textContent='Live · '+new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
+    $('fresh').textContent=(viaCloud?'Udefra · ':'Live · ')+new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
   catch(e){onErr(e)}finally{busy=false}}
 async function pollVars(){try{vars=Object.values(await api('GET','logic/variable'));renderSec();loadCal()}catch(e){}}
 async function pollFlows(){try{const a=Object.values(await api('GET','flow/flow')).map(f=>({...f,type:'standard'})),b=Object.values(await api('GET','flow/advancedflow')).map(f=>({...f,type:'advanced'}));
@@ -587,11 +594,12 @@ function start(){timers.forEach(clearInterval);timers=[];mcp=true;zones={};note(
   timers.push(setInterval(pollFlows,600000));loadPrices();timers.push(setInterval(()=>loadPrices(),600000));
   timers.push(setInterval(()=>{for(const id of logW)loadLog(id);for(const k of camW)loadCam(k)},600000))}
 // ---------- opsætning ----------
-function showSetup(){$('fAddr').value=CFG.addr||(location.protocol==='https:'?'https://192-168-1-111.homey.homeylocal.com':'http://192.168.1.111');$('fKey').value=CFG.key;$('fMsg').textContent='';$('setup').hidden=false}
+function showSetup(){$('fAddr').value=CFG.addr||(location.protocol==='https:'?'https://192-168-1-111.homey.homeylocal.com':'http://192.168.1.111');$('fCloud').value=CFG.cloud||CLOUD_DEF;$('fKey').value=CFG.key;$('fMsg').textContent='';$('setup').hidden=false}
 $('fCancel').onclick=()=>{$('setup').hidden=true};
-$('setupForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('fAddr').value.trim().replace(/\/+$/,''),k=$('fKey').value.trim();$('fMsg').textContent='Tester forbindelsen …';
-  try{await api('GET','zones/zone',null,a,k);LS.set('homeyAddr',a);LS.set('homeyKey',k);$('fMsg').textContent='Forbundet!';setTimeout(()=>{$('setup').hidden=true;start()},500)}
-  catch(err){$('fMsg').textContent=err&&err.status===401||err&&err.status===403?'Homey svarede, men afviste API-nøglen. Tjek nøglen og dens rettigheder.':'Kunne ikke nå Homey på '+a+'. Tjek adressen, og at enheden er på hjemmenetværket.'}});
+$('setupForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('fAddr').value.trim().replace(/\/+$/,''),c=$('fCloud').value.trim().replace(/\/+$/,''),k=$('fKey').value.trim();$('fMsg').textContent='Tester forbindelsen …';
+  try{let how='hjemme';try{await api1('GET','zones/zone',null,a,k);viaCloud=false}catch(e1){if(e1.status||!c)throw e1;await api1('GET','zones/zone',null,c,k);viaCloud=true;how='udefra via Homey Cloud'}
+    LS.set('homeyAddr',a);LS.set('homeyCloud',c);LS.set('homeyKey',k);$('fMsg').textContent='Forbundet ('+how+')!';setTimeout(()=>{$('setup').hidden=true;start()},500)}
+  catch(err){$('fMsg').textContent=err&&err.status===401||err&&err.status===403?'Homey svarede, men afviste API-nøglen. Tjek nøglen og dens rettigheder.':'Kunne ikke nå Homey på '+a+(c?' eller '+c:'')+'. Tjek adressen, og at enheden er på hjemmenetværket.'}});
 
 // ---------- Elpris (Elpriser.dk) ----------
 const elDev=()=>devices.find(d=>d.state&&'measure_monetary.price' in d.state);
