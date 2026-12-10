@@ -182,9 +182,15 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .chipList{margin-top:10px;display:grid;gap:6px;max-width:520px}.chipList .it{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);font-size:14px}.chipList .it b{font-weight:600}.chipList .it span{color:#97a1ab;text-align:right}.chipList .msg{display:block;color:var(--amb);font-size:12px;margin-top:2px}
 .wkbtn{margin-left:10px;font:inherit;font-size:12px;font-weight:600;color:var(--amb);background:rgba(247,195,95,.12);border:1px solid rgba(247,195,95,.35);border-radius:999px;padding:3px 10px;cursor:pointer}
 .wkbtn[aria-pressed=true]{background:var(--amb);color:#1a1d21}
-.week{display:grid;gap:4px;margin-top:6px}.week .d{display:grid;grid-template-columns:62px 34px 1fr auto;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.035)}
+.week{display:grid;gap:4px;margin-top:6px}.week .d{width:100%;font:inherit;color:inherit;border:0;text-align:left;cursor:pointer;display:grid;grid-template-columns:62px 34px 1fr auto;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.035)}
 .week .d b{font-weight:600}.week .d svg{width:30px;height:30px}.week .bar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.06)}.week .bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#5aa7e6,#f7c35f)}
 .week .t{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}.week .t span{color:#97a1ab}.week .rn{display:block;font-size:11px;color:#5aa7e6}.week .src{font-size:11px;color:#97a1ab;margin-top:4px}
+.week .d.open{background:rgba(247,195,95,.10)}
+.hrs{display:flex;flex-direction:column;padding:2px 4px 8px;margin:-2px 0 4px;max-height:360px;overflow:auto}
+.hr,.hhead{display:grid;grid-template-columns:62px 30px 44px 1fr 96px;align-items:center;gap:8px;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums;font-size:14px}
+.hhead{order:-1;font-size:11px;color:#97a1ab;border-bottom:1px solid rgba(255,255,255,.1);position:sticky;top:0;background:var(--card,#1c2026)}
+.hr svg{width:24px;height:24px}.hh{color:#97a1ab}.ht{color:#ff8a7a;font-weight:600}.ht.minus{color:#7cc0ff}.hp{color:#5aa7e6;text-align:right}
+.hw{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end}.hw svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -611,25 +617,37 @@ $('setupForm').addEventListener('submit',async e=>{e.preventDefault();const a=$(
 
 
 // ---------- 7-dages vejr fra MET Norway (Yr) ----------
-const WK_LAT=55.385,WK_LON=10.136;let wkOpen=false;
-async function loadWeek(){const k='wk_cache';let c=null;try{c=JSON.parse(LS.get(k)||'null')}catch(e){}
+const WK_LAT=55.385,WK_LON=10.136;let wkOpen=false,wkDay=null;
+async function loadWeek(){const k='wk_cache2';let c=null;try{c=JSON.parse(LS.get(k)||'null')}catch(e){}
   if(c&&Date.now()-c.t<3600e3)return c.d;
-  const r=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${WK_LAT}&lon=${WK_LON}`);if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json(),days={};let cov=new Date(0);
-  for(const x of j.properties.timeseries){const t=new Date(x.time),key=ymd(t),h=t.getHours(),dd=days[key]||(days[key]={min:99,max:-99,rain:0,sym:'',symH:99,wind:0});
-    const temp=x.data.instant.details.air_temperature;dd.min=Math.min(dd.min,temp);dd.max=Math.max(dd.max,temp);dd.wind=Math.max(dd.wind,x.data.instant.details.wind_speed||0);
-    const n1=x.data.next_1_hours,n6=x.data.next_6_hours;
+  const r=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${WK_LAT}&lon=${WK_LON}`);if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),days={};let cov=new Date(0);const now=Date.now()-36e5;
+  for(const x of j.properties.timeseries){const t=new Date(x.time);if(t.getTime()<now)continue;const key=ymd(t),h=t.getHours(),
+    dd=days[key]||(days[key]={min:99,max:-99,rain:0,sym:'',symH:99,hrs:[]});
+    const det=x.data.instant.details,temp=det.air_temperature;dd.min=Math.min(dd.min,temp);dd.max=Math.max(dd.max,temp);
+    const n1=x.data.next_1_hours,n6=x.data.next_6_hours,nx=n1||n6,step=n1?1:6;
     if(n1)dd.rain+=n1.details.precipitation_amount||0;else if(n6&&t>=cov){dd.rain+=n6.details.precipitation_amount||0;cov=new Date(t.getTime()+6*36e5)}
-    const sym=(n6||n1||{}).summary;if(sym&&Math.abs(h-13)<dd.symH){dd.symH=Math.abs(h-13);dd.sym=sym.symbol_code}}
+    const sym=(n6||n1||{}).summary;if(sym&&Math.abs(h-13)<dd.symH){dd.symH=Math.abs(h-13);dd.sym=sym.symbol_code}
+    if(nx&&(step===1||t>=new Date(cov.getTime()-6*36e5)))dd.hrs.push({h,step,temp,sym:nx.summary.symbol_code,
+      pmin:nx.details.precipitation_amount_min??nx.details.precipitation_amount??0,pmax:nx.details.precipitation_amount_max??nx.details.precipitation_amount??0,
+      w:det.wind_speed,g:det.wind_speed_of_gust,dir:det.wind_from_direction})}
   const d=Object.keys(days).sort().slice(0,7).map(key=>({key,...days[key]}));LS.set(k,JSON.stringify({t:Date.now(),d}));return d}
-async function renderWeek(){const el=$('wxWeek');el.innerHTML='<div class="empty">Henter 7-dages prognose …</div>';
-  try{const d=await loadWeek(),lo=Math.min(...d.map(x=>x.min)),hi=Math.max(...d.map(x=>x.max)),span=Math.max(1,hi-lo),f=n=>(Math.round(n*10)/10).toLocaleString('da-DK');
+const wkNum=n=>(Math.round(n*10)/10).toLocaleString('da-DK');
+function hourRows(x){return `<div class="hrs">${x.hrs.map(o=>{const pr=o.pmax>0?(o.pmin===o.pmax?wkNum(o.pmax):wkNum(o.pmin)+'–'+wkNum(o.pmax)):'';
+  const lbl=String(o.h).padStart(2,'0')+(o.step>1?'–'+String((o.h+o.step)%24).padStart(2,'0'):'');
+  return `<div class="hr"><span class="hh">${lbl}</span><svg viewBox="0 0 64 64" aria-label="${esc(o.sym)}">${wxSvg(o.sym.replace(/_/g,' '),/night/.test(o.sym))}</svg>
+  <span class="ht${o.temp<0?' minus':''}">${Math.round(o.temp)}°</span><span class="hp">${pr}</span>
+  <span class="hw">${Math.round(o.w)}${o.g!=null?` (${Math.round(o.g)})`:''}<svg viewBox="0 0 24 24" style="transform:rotate(${o.dir||0}deg)" aria-label="vindretning"><path d="M12 3v16M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>`}).join('')}
+  <div class="hhead"><span>Tid</span><span></span><span>Temp.</span><span style="text-align:right">Nedbør</span><span style="text-align:right">Vind (stød)</span></div></div>`}
+async function renderWeek(){const el=$('wxWeek');if(!el.innerHTML)el.innerHTML='<div class="empty">Henter 7-dages prognose …</div>';
+  try{const d=await loadWeek(),lo=Math.min(...d.map(x=>x.min)),hi=Math.max(...d.map(x=>x.max)),span=Math.max(1,hi-lo);
     const today=ymd(new Date());
-    el.innerHTML=d.map(x=>{const dt=new Date(x.key+'T12:00'),name=x.key===today?'I dag':dt.toLocaleDateString('da-DK',{weekday:'short'}).replace('.','');
-      return `<div class="d"><b>${esc(name[0].toUpperCase()+name.slice(1))}</b><svg viewBox="0 0 64 64" aria-label="${esc(x.sym)}">${wxSvg(x.sym.replace(/_/g,' '),/night/.test(x.sym))}</svg>
-      <div><div class="bar"><i style="left:${(x.min-lo)/span*100}%;right:${(hi-x.max)/span*100}%"></i></div>${x.rain>=0.1?`<span class="rn">${f(x.rain)} mm nedbør</span>`:''}</div>
-      <div class="t"><span>${Math.round(x.min)}°</span> / ${Math.round(x.max)}°</div></div>`}).join('')+'<div class="src">Prognose fra Yr (MET Norway) for Vissenbjerg · opdateres hver time</div>'}
+    el.innerHTML=d.map(x=>{const dt=new Date(x.key+'T12:00'),name=x.key===today?'I dag':dt.toLocaleDateString('da-DK',{weekday:'short'}).replace('.',''),open=wkDay===x.key;
+      return `<button type="button" class="d${open?' open':''}" data-day="${x.key}" aria-expanded="${open}"><b>${esc(name[0].toUpperCase()+name.slice(1))}</b><svg viewBox="0 0 64 64" aria-label="${esc(x.sym)}">${wxSvg(x.sym.replace(/_/g,' '),/night/.test(x.sym))}</svg>
+      <div><div class="bar"><i style="left:${(x.min-lo)/span*100}%;right:${(hi-x.max)/span*100}%"></i></div>${x.rain>=0.1?`<span class="rn">${wkNum(x.rain)} mm nedbør</span>`:''}</div>
+      <div class="t"><span>${Math.round(x.min)}°</span> / ${Math.round(x.max)}°</div></button>${open?hourRows(x):''}`}).join('')+'<div class="src">Tryk på en dag for time for time · nedbør i mm, vind i m/s · Prognose fra Yr (MET Norway) for Vissenbjerg</div>'}
   catch(e){el.innerHTML='<div class="empty">Kunne ikke hente 7-dages prognosen fra Yr lige nu.</div>'}}
+$('wxWeek').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;wkDay=wkDay===b.dataset.day?null:b.dataset.day;renderWeek()});
 $('wkBtn').addEventListener('click',()=>{wkOpen=!wkOpen;$('wkBtn').setAttribute('aria-pressed',wkOpen);$('wkBtn').textContent=wkOpen?'Nu':'7 dage';
   $('wxWeek').hidden=!wkOpen;for(const n of [$('wxMinis'),$('wxFig').parentElement,$('wxFig').parentElement.previousElementSibling])n.style.display=wkOpen?'none':'';if(wkOpen)renderWeek()});
 
