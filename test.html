@@ -413,7 +413,7 @@ function renderSonos(){const sp=devices.filter(isSp);if(!sp.length){$('sonos').i
 function renderSec(){const rows=[];let alert=0;
   const door=vars.find(v=>/dør/i.test(v.name)&&v.type==='boolean');
   if(door){rows.push([door.name.replace(/åben/i,'').trim()||'Dør',door.value?'<span class="w">Åben</span>':'Lukket']);if(door.value)alert++}
-  for(const d of devices.filter(d=>d.type==='camera')){const m=st(d).alarm_motion;rows.push([d.name,m?'<span class="w">Bevægelse</span>':'Roligt']);if(m)alert++}
+  // Kameraer vises ikke her – kun sensorer og dørkontakter.
   for(const d of devices.filter(d=>d.type==='doorbell'))rows.push([d.name+' (ringeklokke)','Batteri '+esc(st(d).measure_battery)+'%']);
   for(const d of devices.filter(d=>d.state&&'alarm_presence' in d.state))rows.push([d.name+' · '+room(d),st(d).alarm_presence?'Tilstede':'Ingen']);
   $('secR').textContent=alert?alert+' kræver opmærksomhed':'Roligt';
