@@ -448,9 +448,13 @@ function renderSec(){const rows=[];let alert=0;
   const door=vars.find(v=>/dør/i.test(v.name)&&v.type==='boolean');
   if(door){rows.push([door.name.replace(/åben/i,'').trim()||'Dør',door.value?'<span class="w">Åben</span>':'Lukket']);if(door.value)alert++}
   // Kameraer vises ikke her – kun sensorer og dørkontakter.
-  for(const d of devices.filter(d=>d.state&&'alarm_presence' in d.state))rows.push([d.name+' · '+room(d),st(d).alarm_presence?'Tilstede':'Ingen']);
+  // Bevægelse: vis hvornår sensoren sidst skiftede (Homeys lastUpdated for alarm_presence)
+  const seen=t=>{if(!t)return'';const d=new Date(t),n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);const hm=hhmm(d);
+    return d.toDateString()===n.toDateString()?'kl. '+hm:d.toDateString()===y.toDateString()?'i går '+hm:d.toLocaleDateString('da-DK',{day:'numeric',month:'short'})+' '+hm};
+  for(const d of devices.filter(d=>d.state&&'alarm_presence' in d.state)){const on=st(d).alarm_presence,lu=d.co?.alarm_presence?.lastUpdated;
+    rows.push([d.name+' · '+room(d),on?'<span class="w">Bevægelse nu</span>':'Ingen'+(lu?` <small style="color:var(--mute)">· sidst aktiv ${esc(seen(lu))}</small>`:'')])}
   $('secR').textContent=alert?alert+' kræver opmærksomhed':'Roligt';
-  $('sec').innerHTML=`<div class="okbox${alert?' w':''}">${ic(alert?'warn':'check')}${alert?'Tjek punkterne herunder':'Døren er lukket, og kameraerne ser ingen bevægelse'}</div>`+rows.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${b}</span></div>`).join('')}
+  $('sec').innerHTML=`<div class="okbox${alert?' w':''}">${ic(alert?'warn':'check')}${alert?'Tjek punkterne herunder':'Døren er lukket, og der er ingen bevægelse'}</div>`+rows.map(([a,b])=>`<div class="li"><span>${esc(a)}</span><span>${b}</span></div>`).join('')}
 
 function rem(t){if(!t||t==='0:00')return null;const[h,m]=String(t).split(':').map(Number);if(isNaN(h))return String(t);const tot=h*60+(m||0);
   // Home Connect sender resttid som minutter:sekunder (fx 210:00)
