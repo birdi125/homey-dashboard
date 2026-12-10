@@ -202,6 +202,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .nx .b.now{outline:2px solid #fff;outline-offset:1px}
 .nx .v{font-size:10px;color:var(--mute);margin-bottom:3px;white-space:nowrap;font-variant-numeric:tabular-nums}.nx .h{font-size:11px;color:var(--mute);margin-top:4px}
 .nxi{font-size:13px;color:var(--mute);margin-top:8px}.nxi b{color:var(--ink,#fff)}
+.upT{margin-top:14px}.tday.up .tm{display:flex;flex-direction:column;line-height:1.25}.tday.up .tm small{font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -750,7 +751,12 @@ function renderCal(){const H=$('calHome');if(!H)return;
 function renderToday(){const T=$('todayList');if(!T)return;const d=new Date();$('todayR').textContent=d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
   if(calErr){T.innerHTML='<div class="empty">'+esc(calErr)+'</div>';return}if(!allEv){T.innerHTML='<div class="empty">Henter kalender …</div>';return}
   const k=dkey(d),it=items(allEv).filter(x=>days(x).includes(k));
-  T.innerHTML=it.length?'<div class="tday">'+it.map(x=>`<div class="cev${x.h?' hol':''}"><span class="tm">${esc(tmText(x))}</span><div><b>${esc(x.t)}</b>${x.l?`<span>${esc(x.l)}</span>`:''}</div></div>`).join('')+'</div>':'<div class="empty">Ingen aftaler i dag.</div>'}
+  const row=(x,tm)=>`<div class="cev${x.h?' hol':''}"><span class="tm">${tm}</span><div><b>${esc(x.t)}</b>${x.l?`<span>${esc(x.l)}</span>`:''}</div></div>`;
+  const end=new Date(d);end.setHours(24,0,0,0);
+  const up=items(allEv).filter(x=>x.a.d>=end).slice(0,6);
+  const short=x=>{const l=dayLabel(x.a.d);const dl=l==='I morgen'?l:x.a.d.toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');return esc(dl[0].toUpperCase()+dl.slice(1))+`<small>${esc(x.a.all?'Hele dagen':hhmm(x.a.d))}</small>`};
+  T.innerHTML=(it.length?'<div class="tday">'+it.map(x=>row(x,esc(tmText(x)))).join('')+'</div>':'<div class="empty">Ingen aftaler i dag.</div>')
+    +(up.length?'<div class="sub upT">Kommende</div><div class="tday up">'+up.map(x=>row(x,short(x))).join('')+'</div>':'')}
 function renderMonth(){const{f,st}=monthRange();const t=f.toLocaleDateString('da-DK',{month:'long',year:'numeric'});$('mTitle').textContent=t[0].toUpperCase()+t.slice(1);
   const list=allEv;const by={};for(const x of items(list||[]))for(const k of days(x))(by[k]=by[k]||[]).push(x);
   const today=dkey(new Date());if(!selDay)selDay=today;
