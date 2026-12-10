@@ -725,6 +725,10 @@ function renderRobot(){const el=$('robot');if(!el)return;const d=rbDev();
 let rbArm={};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rb],[data-rbact],[data-rbtog]');if(!b||!b.closest('#robot')||!mcp)return;const d=rbDev();if(!d)return;
   if(b.dataset.rbtog){setCap(d.id,{[b.dataset.rbtog]:!st(d)[b.dataset.rbtog]});return}
+  if(b.dataset.rbact==='cancel_and_dock'){ // "Send hjem": brug Homeys eget flowkort "Returner til ladestation" (virker også når robotten holder stille)
+    b.textContent='Sender hjem …';
+    api('POST','flow/flowcardaction/'+encodeURIComponent('homey:device:'+d.id)+'/dock/run',{args:{}})
+      .catch(()=>setCap(d.id,{dock:true},false)).finally(()=>{b.textContent='Sendt ✓';setTimeout(renderRobot,2500)});return}
   if(b.dataset.rbact){const cap=b.dataset.rbact,v=cap==='mop_dry'?!st(d).mop_dry:true;
     if(['clean_full','cancel_and_dock','pause_clean','mop_dry'].includes(cap))setCap(d.id,{[cap]:v});else setCap(d.id,{[cap]:v},false);
     b.textContent='Sendt ✓';setTimeout(renderRobot,1500);return}
