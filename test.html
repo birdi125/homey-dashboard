@@ -267,12 +267,11 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
       <div class="pills" id="pills"></div>
     </div>
     <div class="card span topstrip">
-    <div class="card"><h3><svg class="i"><use href="#i-cloud"/></svg>Vejret<button type="button" class="wkbtn" id="wkBtn" aria-pressed="false">7 dage</button><span class="r" id="wxSrc">Yr.no</span></h3>
+    <div class="card"><h3><svg class="i"><use href="#i-cloud"/></svg>Vejret<span class="r" id="wxSrc">Yr.no</span></h3>
       <div class="wxrow"><svg class="wxi" id="wxIcon" viewBox="0 0 64 64" aria-hidden="true"></svg><div class="big" id="wxBig">–°</div><div class="m" id="wxMeta">Henter vejr fra Yr …</div></div>
       <div class="minis" id="wxMinis"></div>
-      <div class="sub">Temperatur det sidste døgn</div>
-      <div class="fig" style="height:130px"><svg id="wxFig" role="img" aria-label="Udetemperatur sidste døgn"></svg></div>
-      <div class="week" id="wxWeek" hidden></div></div>
+      <svg id="wxFig" style="display:none"></svg>
+      <div class="week" id="wxWeek"></div></div>
     <div class="card" id="elCard" hidden><h3><svg class="i"><use href="#i-bolt"/></svg>Elpris<span class="r" id="elR"></span></h3>
       <div class="elrow"><div class="big" id="elBig">–</div><div><div class="elunit">kr./kWh alt inkl. (Energi Fyn)</div><span class="lvl" id="elLvl"></span></div></div>
       <div class="pbar"><i id="elBar"></i><b id="elMark"></b></div><div class="pcap"><span>Billigst i dag</span><span id="elPct"></span><span>Dyrest</span></div>
@@ -497,7 +496,7 @@ function wxSvg(desc,night){const d=String(desc||'').toLowerCase(),cloud='<path d
 function renderWx(){const w=wxDev();
   if(!w){$('wxBig').textContent='–°';$('wxMeta').textContent=devices.length?'Ingen Yr-enhed fundet i Homey.':'Henter vejr fra Yr …';$('wxMinis').innerHTML='';$('wxIcon').innerHTML='';drawWx();return}
   const s=w.state,night=isNight(s),svg=wxSvg(s.weather_description,night);
-  WXLOG='homey:device:'+w.id+':measure_temperature';watchLog(WXLOG);
+  
   
   $('wxIcon').innerHTML=svg;$('wxBig').textContent=n1(s.measure_temperature)+'°';
   const fl=s['measure_temperature.feels_like'],mn=s['measure_temperature.min_next_6_hours'],mx=s['measure_temperature.max_next_6_hours'];
@@ -649,8 +648,8 @@ async function renderWeek(){const el=$('wxWeek');if(!el.innerHTML)el.innerHTML='
       <div class="t"><span>${Math.round(x.min)}°</span> / ${Math.round(x.max)}°</div></button>${open?hourRows(x):''}`}).join('')+'<div class="src">Tryk på en dag for time for time · nedbør i mm, vind i m/s · Prognose fra Yr (MET Norway) for Vissenbjerg</div>'}
   catch(e){el.innerHTML='<div class="empty">Kunne ikke hente 7-dages prognosen fra Yr lige nu.</div>'}}
 $('wxWeek').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;wkDay=wkDay===b.dataset.day?null:b.dataset.day;renderWeek()});
-$('wkBtn').addEventListener('click',()=>{wkOpen=!wkOpen;$('wkBtn').setAttribute('aria-pressed',wkOpen);$('wkBtn').textContent=wkOpen?'Nu':'7 dage';
-  $('wxWeek').hidden=!wkOpen;for(const n of [$('wxMinis'),$('wxFig').parentElement,$('wxFig').parentElement.previousElementSibling])n.style.display=wkOpen?'none':'';if(wkOpen)renderWeek()});
+// Ugen vises altid under det aktuelle vejr; opdateres hver halve time (data caches 1 time).
+setTimeout(()=>{renderWeek();setInterval(renderWeek,30*60e3)},0);
 
 // ---------- Elpris (Elpriser.dk) ----------
 const elDev=()=>devices.find(d=>d.state&&'measure_monetary.price' in d.state);
