@@ -348,7 +348,8 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
   <section class="view" id="v-flows" hidden><div class="card"><h3><svg class="i"><use href="#i-flow"/></svg>Flows<span class="r">Tryk to gange for at starte</span></h3>
       <div class="flows" id="flows"></div><button class="btn" id="morefl" style="margin-top:12px" hidden></button></div></section>
   <section class="view" id="v-robot" hidden><div class="rbgrid" id="robot"><div class="card"><div class="empty">Henter Roborock …</div></div></div></section>
-  <section class="view" id="v-log" hidden><div class="card"><h3><svg class="i"><use href="#i-log"/></svg>Homeys tidslinje<span class="r" id="logR"></span></h3>
+  <section class="view" id="v-log" hidden><div class="card"><h3><svg class="i"><use href="#i-log"/></svg>Log<span class="r" id="logR"></span></h3>
+      <div class="seg" id="logM"><button type="button" data-m="simple" class="sel">Simple Log</button><button type="button" data-m="timeline">Tidslinje</button></div>
       <div class="logf" id="logF"></div><input type="search" id="logQ" class="logq" placeholder="Søg i loggen …" aria-label="Søg i loggen"><div id="logL"><div class="empty">Henter loggen …</div></div>
       <button class="btn" id="logMore" style="margin-top:12px;width:100%" hidden>Vis flere</button></div></section>
   <section class="view" id="v-bat" hidden><div class="card"><h3><svg class="i"><use href="#i-bat"/></svg>Batterier<span class="r">Lavest først</span></h3><div id="bats"></div></div></section>
@@ -381,7 +382,7 @@ const CFG={get local(){return (LS.get('homeyAddr')||'').trim().replace(/\/+$/,''
 async function api(method,path,body,base,key){
   if(!base&&CFG.cloud){try{return await api1(method,path,body,CFG.addr,key)}catch(e){if(e.status)throw e;viaCloud=!viaCloud;const r=await api1(method,path,body,CFG.addr,key);return r}}
   return api1(method,path,body,base,key)}
-async function api1(method,path,body,base,key){const r=await fetch((base||CFG.addr)+'/api/manager/'+path,{method,headers:Object.assign({'Authorization':'Bearer '+(key||CFG.key)},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+async function api1(method,path,body,base,key){const r=await fetch((base||CFG.addr)+(path[0]==='/'?'/api'+path:'/api/manager/'+path),{method,headers:Object.assign({'Authorization':'Bearer '+(key||CFG.key)},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
   if(!r.ok){let t='';try{t=await r.text()}catch(e){}const err=new Error(t||('HTTP '+r.status));err.status=r.status;throw err}
   const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}
 function note(html,btn){const n=$('note');if(!html){n.hidden=true;n.innerHTML='';return}
@@ -752,27 +753,34 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rb],[data-
     else{rbArm={[k]:Date.now()};b.textContent='Tryk igen for at starte';setTimeout(()=>{if(rbArm[k])renderRobot()},4000)}return}
   setCap(d.id,{[b.dataset.rb]:b.dataset.val})});
 
-// ---------- Log (Homeys tidslinje) ----------
-let LOG=[],logT=0,logSrc='Alle',logN=60;
+// ---------- Log: Simple (Sys) Log-appen + Homeys tidslinje ----------
+let LOG=[],logT=0,logSrc='Alle',logN=60,logMode='simple',logErr='';
 async function loadLog2(force){if(!force&&Date.now()-logT<60e3&&LOG.length){renderLog();return}
-  try{const o=await api('GET','notifications/notification');LOG=Object.values(o||{}).sort((a,b)=>new Date(b.dateCreated)-new Date(a.dateCreated));logT=Date.now();renderLog()}
-  catch(e){$('logL').innerHTML=`<div class="empty">Kunne ikke hente loggen${e&&e.status===403?': API-nøglen mangler adgang til "Tidslinje" (læs). Lav en ny nøgle med den rettighed på my.homey.app.':' lige nu.'}</div>`}}
-function logMd(t){return esc(t||'').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<b>$1</b>').replace(/\n/g,' ')}
-function renderLog(){const srcs=['Alle',...[...new Set(LOG.map(x=>x.ownerName||'Andet'))].sort((a,b)=>a.localeCompare(b,'da'))];
+  try{if(logMode==='simple'){const o=await api('GET','/app/nl.nielsdeklerk.log/');
+      LOG=(o&&o.logs||[]).map(x=>({t:x.timestamp,text:x.message,src:x.app||'Uden gruppe',sev:x.severity}))}
+    else{const o=await api('GET','notifications/notification');LOG=Object.values(o||{}).map(x=>({t:x.dateCreated,text:x.excerpt,src:x.ownerName||'Andet',md:1}))}
+    LOG.sort((a,b)=>new Date(b.t)-new Date(a.t));logT=Date.now();logErr='';renderLog()}
+  catch(e){LOG=[];logErr=e&&e.status===403?'API-nøglen har ikke adgang til '+(logMode==='simple'?'Simple (Sys) Log-appen':'Tidslinjen')+'. Lav en nøgle med den rettighed på my.homey.app.':'Kunne ikke hente loggen lige nu.';renderLog()}}
+function logMd(t,md){const e=esc(t||'');return md?e.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<b>$1</b>'):e}
+const SEV={0:'Nødsituation',1:'Alarm',2:'Kritisk',3:'Fejl',4:'Advarsel'};
+function renderLog(){for(const b of $('logM').children)b.classList.toggle('sel',b.dataset.m===logMode);
+  if(logErr){$('logF').innerHTML='';$('logL').innerHTML=`<div class="empty">${esc(logErr)}</div>`;$('logR').textContent='';$('logMore').hidden=true;return}
+  const srcs=['Alle',...[...new Set(LOG.map(x=>x.src))].sort((a,b)=>a.localeCompare(b,'da'))];if(!srcs.includes(logSrc))logSrc='Alle';
   $('logF').innerHTML=srcs.map(n=>`<button type="button" data-src="${esc(n)}" class="${n===logSrc?'sel':''}">${esc(n)}</button>`).join('');
   const q=($('logQ').value||'').toLowerCase().trim();
-  const f=LOG.filter(x=>(logSrc==='Alle'||(x.ownerName||'Andet')===logSrc)&&(!q||(x.excerpt||'').toLowerCase().includes(q)||(x.ownerName||'').toLowerCase().includes(q)));
-  $('logR').textContent=f.length+' hændelser';
+  const f=LOG.filter(x=>(logSrc==='Alle'||x.src===logSrc)&&(!q||(x.text||'').toLowerCase().includes(q)||x.src.toLowerCase().includes(q)));
+  $('logR').textContent=f.length.toLocaleString('da-DK')+' linjer';
   let last='',h='';const today=new Date().toDateString(),yd=new Date(Date.now()-864e5).toDateString();
-  for(const x of f.slice(0,logN)){const d=new Date(x.dateCreated),ds=d.toDateString();
+  for(const x of f.slice(0,logN)){const d=new Date(x.t),ds=d.toDateString();
     if(ds!==last){last=ds;h+=`<div class="logd">${ds===today?'I dag':ds===yd?'I går':esc(d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'}))}</div>`}
-    h+=`<div class="logi"><time>${hhmm(d)}</time><div>${logMd(x.excerpt)}<small>${esc(x.ownerName||'')}</small></div></div>`}
-  $('logL').innerHTML=h||'<div class="empty">Ingen hændelser.</div>';$('logMore').hidden=f.length<=logN}
+    const sv=x.sev!=null&&x.sev<=4?`<span class="w">${SEV[x.sev]} · </span>`:'';
+    h+=`<div class="logi"><time>${hhmm(d)}</time><div>${sv}${logMd(x.text,x.md)}<small>${esc(x.src)}</small></div></div>`}
+  $('logL').innerHTML=h||'<div class="empty">Ingen linjer.</div>';$('logMore').hidden=f.length<=logN}
+$('logM').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.dataset.m===logMode)return;logMode=b.dataset.m;logSrc='Alle';logN=60;LOG=[];logT=0;$('logL').innerHTML='<div class="empty">Henter …</div>';loadLog2(true)});
 $('logF').addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(!b)return;logSrc=b.dataset.src;logN=60;renderLog()});
 $('logQ').addEventListener('input',()=>{logN=60;renderLog()});
 $('logMore').addEventListener('click',()=>{logN+=60;renderLog()});
 setInterval(()=>{if(view==='log'&&document.visibilityState!=='hidden')loadLog2(true)},60e3);
-
 // ---------- Elpris (Elpriser.dk) ----------
 const elDev=()=>devices.find(d=>d.state&&'measure_monetary.price' in d.state);
 let ELLOG=null;const LVL={cheap:'Billig',mid:'Middel',expensive:'Dyr'};
