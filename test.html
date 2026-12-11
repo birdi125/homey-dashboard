@@ -759,6 +759,7 @@ async function loadLog2(force){if(!force&&Date.now()-logT<60e3&&LOG.length){rend
   try{if(logMode==='simple'){const o=await api('GET','/app/nl.nielsdeklerk.log/');
       LOG=(o&&o.logs||[]).map(x=>({t:x.timestamp,text:x.message,src:x.app||'Uden gruppe',sev:x.severity}))}
     else{const o=await api('GET','notifications/notification');LOG=Object.values(o||{}).map(x=>({t:x.dateCreated,text:x.excerpt,src:x.ownerName||'Andet',md:1}))}
+    const td=new Date().toDateString();LOG=LOG.filter(x=>new Date(x.t).toDateString()===td); // kun dagens linjer
     LOG.sort((a,b)=>new Date(b.t)-new Date(a.t));logT=Date.now();logErr='';renderLog()}
   catch(e){LOG=[];logErr=e&&e.status===403?'API-nøglen har ikke adgang til '+(logMode==='simple'?'Simple (Sys) Log-appen':'Tidslinjen')+'. Lav en nøgle med den rettighed på my.homey.app.':'Kunne ikke hente loggen lige nu.';renderLog()}}
 function logMd(t,md){const e=esc(t||'');return md?e.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<b>$1</b>'):e}
@@ -769,13 +770,13 @@ function renderLog(){for(const b of $('logM').children)b.classList.toggle('sel',
   $('logF').innerHTML=srcs.map(n=>`<button type="button" data-src="${esc(n)}" class="${n===logSrc?'sel':''}">${esc(n)}</button>`).join('');
   const q=($('logQ').value||'').toLowerCase().trim();
   const f=LOG.filter(x=>(logSrc==='Alle'||x.src===logSrc)&&(!q||(x.text||'').toLowerCase().includes(q)||x.src.toLowerCase().includes(q)));
-  $('logR').textContent=f.length.toLocaleString('da-DK')+' linjer';
+  $('logR').textContent='I dag · '+f.length.toLocaleString('da-DK')+' linjer';
   let last='',h='';const today=new Date().toDateString(),yd=new Date(Date.now()-864e5).toDateString();
   for(const x of f.slice(0,logN)){const d=new Date(x.t),ds=d.toDateString();
     if(ds!==last){last=ds;h+=`<div class="logd">${ds===today?'I dag':ds===yd?'I går':esc(d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'}))}</div>`}
     const sv=x.sev!=null&&x.sev<=4?`<span class="w">${SEV[x.sev]} · </span>`:'';
     h+=`<div class="logi"><time>${hhmm(d)}</time><div>${sv}${logMd(x.text,x.md)}<small>${esc(x.src)}</small></div></div>`}
-  $('logL').innerHTML=h||'<div class="empty">Ingen linjer.</div>';$('logMore').hidden=f.length<=logN}
+  $('logL').innerHTML=h||'<div class="empty">Ingen linjer i dag endnu.</div>';$('logMore').hidden=f.length<=logN}
 $('logM').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.dataset.m===logMode)return;logMode=b.dataset.m;logSrc='Alle';logN=60;LOG=[];logT=0;$('logL').innerHTML='<div class="empty">Henter …</div>';loadLog2(true)});
 $('logF').addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(!b)return;logSrc=b.dataset.src;logN=60;renderLog()});
 $('logQ').addEventListener('input',()=>{logN=60;renderLog()});
