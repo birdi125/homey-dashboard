@@ -230,6 +230,11 @@ input[type=range]::-moz-range-thumb{width:6px;height:28px;border-radius:3px;back
 .logd{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 4px}
 .logi{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.logi:last-child{border:0}
 .logi time{color:var(--mute);font-variant-numeric:tabular-nums}.logi small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.logi b{font-weight:650}
+.wxrow .big{white-space:nowrap;flex:none;letter-spacing:0}.wxrow .wxi{flex:none}.wxrow .m{flex:1;min-width:0}
+.topstrip .big{font-size:clamp(34px,3.3vw,46px)}
+.week .d{grid-template-columns:minmax(44px,62px) 30px minmax(0,1fr) auto;gap:8px}.week .rn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week .t{font-size:13px}
+@media(max-width:1250px){.topstrip .wxi{width:40px;height:40px}.wxrow{gap:10px}.week .d{grid-template-columns:40px 26px minmax(0,1fr) auto;padding:7px 8px}.week .d svg{width:26px;height:26px}.hr,.hhead{grid-template-columns:44px 22px 34px minmax(0,1fr) 74px;gap:6px;font-size:13px}.hhead{font-size:10px}.hr svg{width:20px;height:20px}}
 </style>
 </head>
 <body>
@@ -688,13 +693,13 @@ function hourRows(x){return `<div class="hrs">${x.hrs.map(o=>{const pr=o.pmax>0?
   return `<div class="hr"><span class="hh">${lbl}</span><svg viewBox="0 0 64 64" aria-label="${esc(o.sym)}">${wxSvg(o.sym.replace(/_/g,' '),/night/.test(o.sym))}</svg>
   <span class="ht${Math.round(o.temp)<=0?' minus':''}">${Math.round(o.temp)||0}°</span><span class="hp">${pr}</span>
   <span class="hw">${Math.round(o.w)}${o.g!=null?` (${Math.round(o.g)})`:''}<svg viewBox="0 0 24 24" style="transform:rotate(${o.dir||0}deg)" aria-label="vindretning"><path d="M12 3v16M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>`}).join('')}
-  <div class="hhead"><span>Tid</span><span></span><span>Temp.</span><span style="text-align:right">Nedbør</span><span style="text-align:right">Vind (stød)</span></div></div>`}
+  <div class="hhead"><span>Tid</span><span></span><span>Temp.</span><span style="text-align:right">Regn mm</span><span style="text-align:right">Vind m/s</span></div></div>`}
 async function renderWeek(){const el=$('wxWeek');if(!el.innerHTML)el.innerHTML='<div class="empty">Henter 7-dages prognose …</div>';
   try{const d=await loadWeek(),lo=Math.min(...d.map(x=>x.min)),hi=Math.max(...d.map(x=>x.max)),span=Math.max(1,hi-lo);
     const today=ymd(new Date());el.classList.toggle('compact',!!wkDay);
     el.innerHTML=d.map(x=>{const dt=new Date(x.key+'T12:00'),name=x.key===today?'I dag':dt.toLocaleDateString('da-DK',{weekday:'short'}).replace('.',''),open=wkDay===x.key;
       return `<button type="button" class="d${open?' open':''}" data-day="${x.key}" aria-expanded="${open}"><b>${esc(name[0].toUpperCase()+name.slice(1))}</b><svg viewBox="0 0 64 64" aria-label="${esc(x.sym)}">${wxSvg(x.sym.replace(/_/g,' '),/night/.test(x.sym))}</svg>
-      <div><div class="bar"><i style="left:${(x.min-lo)/span*100}%;right:${(hi-x.max)/span*100}%"></i></div>${x.rain>=0.1?`<span class="rn">${wkNum(x.rain)} mm nedbør</span>`:''}</div>
+      <div><div class="bar"><i style="left:${(x.min-lo)/span*100}%;right:${(hi-x.max)/span*100}%"></i></div>${x.rain>=0.1?`<span class="rn" title="nedbør">💧 ${wkNum(x.rain)} mm</span>`:''}</div>
       <div class="t"><span>${Math.round(x.min)}°</span> / ${Math.round(x.max)}°</div></button>${open?hourRows(x):''}`}).join('')+'<div class="src">Tryk på en dag for time for time · nedbør i mm, vind i m/s · Prognose fra Yr (MET Norway) for Vissenbjerg</div>'}
   catch(e){el.innerHTML='<div class="empty">Kunne ikke hente 7-dages prognosen fra Yr lige nu.</div>'}}
 $('wxWeek').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;wkDay=wkDay===b.dataset.day?null:b.dataset.day;renderWeek()});
